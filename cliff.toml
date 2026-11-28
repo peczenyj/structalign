@@ -72,6 +72,12 @@ filter_unconventional = false
 filter_commits = false
 topo_order = false
 sort_commits = "oldest"
+# Squash-merged housekeeping commits that carried user-facing changes: give
+# them a conventional type so they are not skipped as chore below.
+commit_preprocessors = [
+    { pattern = '^chore\(deps\): bump golang.org/x/tools from 0\.45\.0 to 0\.53\.0 \(#115\)', replace = "fix(align): keep sizes and messages correct with the reworded fieldalignment diagnostic of golang.org/x/tools v0.53.0 (fixes -threshold, -sort, -summary and JSON sizes) (#115)" },
+    { pattern = '^chore: require Go 1\.27; update direct deps and enumer \(#124\)', replace = "build!: require Go 1.27 to build and install; update dependencies (#124)" },
+]
 commit_parsers = [
     # Drop merge commits so they never leak into the changelog.
     { message = "^Merge", skip = true },
@@ -86,6 +92,8 @@ commit_parsers = [
     { message = "^fix", group = "<!-- 4 -->Fixed" },
     { message = "^security", group = "<!-- 5 -->Security" },
     { message = "^docs", group = "<!-- 6 -->Documentation" },
+    # A breaking build change (e.g. a new minimum Go version) is user-facing.
+    { message = "^build(\\([^)]*\\))?!:", group = "<!-- 1 -->Changed" },
     # Housekeeping types are not user-facing: keep them out of the changelog.
     { message = "^(chore|ci|build|test)(\\(|:|!)", skip = true },
     # --- Prose fallbacks for non-conventional history ---
