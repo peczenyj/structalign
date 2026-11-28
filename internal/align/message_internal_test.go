@@ -1,9 +1,13 @@
 package align
 
 import (
+	"go/token"
+	"go/types"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/peczenyj/structalign/pkg/common"
 )
 
 func TestNormalizeMessage(t *testing.T) {
@@ -12,6 +16,7 @@ func TestNormalizeMessage(t *testing.T) {
 		msg             string
 		want            string
 		actual, optimal int64
+		pointerOnly     bool
 	}{
 		// golang.org/x/tools >= v0.50.0 wording.
 		{
@@ -42,7 +47,7 @@ func TestNormalizeMessage(t *testing.T) {
 		{
 			name: "pointer bytes",
 			msg:  "V2 has 16 leading bytes of pointer data but optimal value is 8",
-			want: "struct with 16 pointer bytes could be 8", actual: 16, optimal: 8,
+			want: "struct with 16 pointer bytes could be 8", actual: 16, optimal: 8, pointerOnly: true,
 		},
 		// golang.org/x/tools < v0.50.0 wording is already canonical.
 		{
@@ -53,7 +58,7 @@ func TestNormalizeMessage(t *testing.T) {
 		{
 			name: "legacy pointer bytes",
 			msg:  "struct with 16 pointer bytes could be 8",
-			want: "struct with 16 pointer bytes could be 8", actual: 16, optimal: 8,
+			want: "struct with 16 pointer bytes could be 8", actual: 16, optimal: 8, pointerOnly: true,
 		},
 		{
 			name: "unknown wording passes through",
@@ -63,10 +68,28 @@ func TestNormalizeMessage(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			msg, actual, optimal := normalizeMessage(tt.msg)
+			msg, actual, optimal, pointerOnly := normalizeMessage(tt.msg)
 			assert.Equal(t, tt.want, msg)
 			assert.Equal(t, tt.actual, actual, "actual size")
 			assert.Equal(t, tt.optimal, optimal, "optimal size")
+			assert.Equal(t, tt.pointerOnly, pointerOnly, "pointerOnly")
 		})
 	}
+}
+
+func TestFindingSizes(t *testing.T) {
+	tgt := common.Target{Sizes: types.SizesFor("gc", "amd64")}
+	st := types.NewStruct([]*types.Var{
+		types.NewField(token.NoPos, nil, "A", types.Typ[types.Int64], false),
+		types.NewField(token.NoPos, nil, "B", types.NewPointer(types.Typ[types.Int]), false),
+	}, nil)
+
+	oldSize, newSize := findingSizes(tgt, st, 24, 16, false)
+	assert.Equal(t, []int64{24, 16}, []int64{oldSize, newSize}, "size findings keep the reported sizes")
+
+	oldSize, newSize = findingSizes(tgt, st, 16, 8, true)
+	assert.Equal(t, []int64{16, 16}, []int64{oldSize, newSize}, "pointer-only findings report the unchanged struct size")
+
+	oldSize, newSize = findingSizes(tgt, nil, 16, 8, true)
+	assert.Equal(t, []int64{0, 0}, []int64{oldSize, newSize}, "unknown struct yields no sizes")
 }
