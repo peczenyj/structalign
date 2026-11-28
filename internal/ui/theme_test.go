@@ -23,7 +23,7 @@ func TestThemeByNameUnknown(t *testing.T) {
 
 // Rendering with a non-default theme set on the Printer must use that theme's
 // codes (exercises Printer.theme()'s "theme is set" branch). cga's Label is
-// bold bright white, which termenv renders as the combined "\x1b[1;97m".
+// bold bright white, which renders as the combined "\x1b[1;97m".
 func TestPrinterUsesSetTheme(t *testing.T) {
 	cga, ok := ui.ThemeByName("cga")
 	assert.True(t, ok)
