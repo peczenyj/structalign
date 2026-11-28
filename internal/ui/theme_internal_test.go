@@ -8,7 +8,7 @@ import (
 )
 
 // The default theme must render the same visual output as the historical
-// hand-rolled SGR palette. termenv emits combined sequences (e.g. "\x1b[1;36m"
+// hand-rolled SGR palette. Styles emit combined sequences (e.g. "\x1b[1;36m"
 // for bold cyan rather than "\x1b[1m\x1b[36m"), which are visually identical;
 // the single-attribute roles are byte-for-byte unchanged.
 func TestDefaultThemeRendersHistoricalVisuals(t *testing.T) {
