@@ -34,10 +34,22 @@ jobs:
       - name: Lint
         uses: golangci/golangci-lint-action@82606bf257cbaff209d206a39f5134f0cfbfd2ee # v9.2.1
         with:
-          version: v2.12.2
+          version: v2.15.0
 
       - name: Install go-consistent
+        if: matrix.go-version != 'stable'
         run: go install github.com/quasilyte/go-consistent@v0.6.2
+
+      # go-consistent v0.6.2 (latest) pins golang.org/x/tools v0.30.0, which
+      # cannot decode Go 1.27+ export data. x/tools >= v0.50.0 can, but needs
+      # Go >= 1.26, so only rebuild against it on the stable toolchain.
+      - name: Install go-consistent (newer x/tools)
+        if: matrix.go-version == 'stable'
+        run: |
+          cd "$(mktemp -d)"
+          go mod init go-consistent-build
+          go get github.com/quasilyte/go-consistent@v0.6.2 golang.org/x/tools@v0.53.0
+          go install github.com/quasilyte/go-consistent
 
       - name: Consistency check
         run: task consistent
