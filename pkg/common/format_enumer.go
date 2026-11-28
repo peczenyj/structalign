@@ -31,9 +31,12 @@ func _FormatNoOp() {
 var _FormatValues = []Format{FormatText, FormatJSON}
 
 var _FormatNameToValueMap = map[string]Format{
-	_FormatName[0:4]:      FormatText,
+	_FormatName[0:4]: FormatText,
+	_FormatName[4:8]: FormatJSON,
+}
+
+var _FormatLowerNameToValueMap = map[string]Format{
 	_FormatLowerName[0:4]: FormatText,
-	_FormatName[4:8]:      FormatJSON,
 	_FormatLowerName[4:8]: FormatJSON,
 }
 
@@ -49,7 +52,7 @@ func FormatString(s string) (Format, error) {
 		return val, nil
 	}
 
-	if val, ok := _FormatNameToValueMap[strings.ToLower(s)]; ok {
+	if val, ok := _FormatLowerNameToValueMap[strings.ToLower(s)]; ok {
 		return val, nil
 	}
 	return 0, fmt.Errorf("%s does not belong to Format values", s)
