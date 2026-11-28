@@ -1,6 +1,6 @@
 package ui
 
-import "github.com/muesli/termenv"
+import "github.com/charmbracelet/x/ansi"
 
 // builtinThemes holds the named palettes. "default" mirrors DefaultTheme().
 // The monochrome themes (green/amber) use a single hue and rely on intensity
@@ -14,28 +14,28 @@ var builtinThemes = map[string]Theme{
 	// space reads like a removal). (Strict CGA mode-4 palette 1 is cyan/magenta/
 	// white; yellow is a deliberate borrow for a clearer added/removed contrast.)
 	"cga": {
-		Header:  Style{fg: termenv.ANSIBrightMagenta, bold: true},
-		Added:   Style{fg: termenv.ANSIBrightCyan},
-		Removed: Style{fg: termenv.ANSIBrightYellow},
-		Meta:    Style{fg: termenv.ANSIBrightBlack}, // gray
-		Padding: Style{fg: termenv.ANSIBrightYellow},
-		Label:   Style{fg: termenv.ANSIBrightWhite, bold: true},
+		Header:  Style{fg: ansi.BrightMagenta, bold: true},
+		Added:   Style{fg: ansi.BrightCyan},
+		Removed: Style{fg: ansi.BrightYellow},
+		Meta:    Style{fg: ansi.BrightBlack}, // gray
+		Padding: Style{fg: ansi.BrightYellow},
+		Label:   Style{fg: ansi.BrightWhite, bold: true},
 	},
 	"green": {
-		Header:  Style{fg: termenv.ANSIGreen, bold: true},
-		Added:   Style{fg: termenv.ANSIGreen, bold: true},  // distinguished by the "+" prefix
-		Removed: Style{fg: termenv.ANSIGreen, faint: true}, // distinguished by the "-" prefix
-		Meta:    Style{fg: termenv.ANSIGreen, faint: true},
-		Padding: Style{fg: termenv.ANSIGreen, faint: true},
-		Label:   Style{fg: termenv.ANSIGreen, bold: true},
+		Header:  Style{fg: ansi.Green, bold: true},
+		Added:   Style{fg: ansi.Green, bold: true},  // distinguished by the "+" prefix
+		Removed: Style{fg: ansi.Green, faint: true}, // distinguished by the "-" prefix
+		Meta:    Style{fg: ansi.Green, faint: true},
+		Padding: Style{fg: ansi.Green, faint: true},
+		Label:   Style{fg: ansi.Green, bold: true},
 	},
 	"amber": {
-		Header:  Style{fg: termenv.ANSI256Color(214), bold: true},
-		Added:   Style{fg: termenv.ANSI256Color(214), bold: true},
-		Removed: Style{fg: termenv.ANSI256Color(214), faint: true},
-		Meta:    Style{fg: termenv.ANSI256Color(214), faint: true},
-		Padding: Style{fg: termenv.ANSI256Color(214), faint: true},
-		Label:   Style{fg: termenv.ANSI256Color(214), bold: true},
+		Header:  Style{fg: ansi.IndexedColor(214), bold: true},
+		Added:   Style{fg: ansi.IndexedColor(214), bold: true},
+		Removed: Style{fg: ansi.IndexedColor(214), faint: true},
+		Meta:    Style{fg: ansi.IndexedColor(214), faint: true},
+		Padding: Style{fg: ansi.IndexedColor(214), faint: true},
+		Label:   Style{fg: ansi.IndexedColor(214), bold: true},
 	},
 }
 

@@ -10,39 +10,38 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/charmbracelet/x/ansi"
 	"github.com/mattn/go-runewidth"
-	"github.com/muesli/termenv"
 
 	"github.com/peczenyj/structalign/internal/textdiff"
 	"github.com/peczenyj/structalign/pkg/common"
 )
 
-// styleFactory generates the SGR sequences for every style; termenv owns escape
-// generation so we no longer hand-assemble ANSI strings. The profile is fixed at
-// ANSI256 (not detected from the terminal) to reproduce the historical output:
-// the 16-color roles render as their plain SGR codes and the amber palette keeps
-// its 256-color (38;5;214) sequence, which the narrower ANSI profile would
-// downsample to bright yellow. The io.Discard writer is irrelevant — with a
-// forced profile the factory is used only to render strings, never to write.
-var styleFactory = termenv.NewOutput(io.Discard, termenv.WithProfile(termenv.ANSI256))
+// sgrReset ends a styled span. x/ansi's ResetStyle is the equivalent short form
+// "\x1b[m"; the explicit "0" keeps colored output byte-identical to earlier
+// releases.
+const sgrReset = "\x1b[0m"
 
 // Style is the appearance of one semantic role: an optional foreground color
 // plus attributes. The zero value is "no styling" and renders text unchanged.
 type Style struct {
-	fg      termenv.Color // nil = default foreground
+	fg      ansi.Color // nil = default foreground
 	bold    bool
 	faint   bool
 	reverse bool
 }
 
-// render wraps text in the style's SGR sequence (via termenv). Attributes are
-// applied before the color so the combined sequence reads bold/faint/reverse
-// then foreground (e.g. "\x1b[1;36m" for bold cyan).
+// render wraps text in the style's SGR sequence (via charmbracelet/x/ansi).
+// Attributes are applied before the color so the combined sequence reads
+// bold/faint/reverse then foreground (e.g. "\x1b[1;36m" for bold cyan). Colors
+// are emitted as given — basic colors as their 16-color codes, indexed colors
+// as 38;5;N — with no terminal-profile downsampling; whether to color at all
+// is decided by WantColor.
 func (s Style) render(text string) string {
 	if s == (Style{}) {
 		return text
 	}
-	st := styleFactory.String(text)
+	st := ansi.NewStyle()
 	if s.bold {
 		st = st.Bold()
 	}
@@ -50,12 +49,12 @@ func (s Style) render(text string) string {
 		st = st.Faint()
 	}
 	if s.reverse {
-		st = st.Reverse()
+		st = st.Reverse(true)
 	}
 	if s.fg != nil {
-		st = st.Foreground(s.fg)
+		st = st.ForegroundColor(s.fg)
 	}
-	return st.String()
+	return st.String() + text + sgrReset
 }
 
 // Theme maps semantic roles to styles. The zero value resolves to DefaultTheme
@@ -70,15 +69,15 @@ type Theme struct {
 }
 
 // DefaultTheme is the historical palette: bold cyan header, green added, red
-// removed/padding, dim meta, bold label. termenv renders these as the same
+// removed/padding, dim meta, bold label. These render as the same
 // visual output the hand-rolled SGR constants produced.
 func DefaultTheme() Theme {
 	return Theme{
-		Header:  Style{fg: termenv.ANSICyan, bold: true},
-		Added:   Style{fg: termenv.ANSIGreen},
-		Removed: Style{fg: termenv.ANSIRed},
+		Header:  Style{fg: ansi.Cyan, bold: true},
+		Added:   Style{fg: ansi.Green},
+		Removed: Style{fg: ansi.Red},
 		Meta:    Style{faint: true},
-		Padding: Style{fg: termenv.ANSIRed},
+		Padding: Style{fg: ansi.Red},
 		Label:   Style{bold: true},
 	}
 }
