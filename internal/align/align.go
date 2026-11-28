@@ -186,7 +186,7 @@ func typeParamNames(t common.Target, name string) string {
 // -> ("struct of size 40 could be 24", 40, 24). For the pointer-bytes variant
 // the integers are the pointer-byte counts. An unrecognized message is
 // returned unchanged with (0, 0).
-func normalizeMessage(msg string) (canonical string, old, neu int64) {
+func normalizeMessage(msg string) (canonical string, actual, optimal int64) {
 	for _, p := range []struct {
 		re     *regexp.Regexp
 		format string
@@ -200,9 +200,9 @@ func normalizeMessage(msg string) (canonical string, old, neu int64) {
 		if m == nil {
 			continue
 		}
-		old, _ = strconv.ParseInt(m[1], 10, 64)
-		neu, _ = strconv.ParseInt(m[2], 10, 64)
-		return fmt.Sprintf(p.format, old, neu), old, neu
+		actual, _ = strconv.ParseInt(m[1], 10, 64)
+		optimal, _ = strconv.ParseInt(m[2], 10, 64)
+		return fmt.Sprintf(p.format, actual, optimal), actual, optimal
 	}
 	return msg, 0, 0
 }
