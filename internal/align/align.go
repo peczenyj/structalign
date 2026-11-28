@@ -26,9 +26,22 @@ import (
 	"github.com/peczenyj/structalign/pkg/common"
 )
 
-// sizeNumRE matches integer tokens in the fieldalignment diagnostic message,
-// e.g. "struct of size 24 could be 16" → ["24", "16"].
-var sizeNumRE = regexp.MustCompile(`\d+`)
+// Patterns for the upstream fieldalignment diagnostic. golang.org/x/tools
+// v0.50.0 reworded it (adding the type name and allocator size classes), so
+// both the legacy and the current wording are recognized and normalized back
+// to the legacy form, which is structalign's documented output.
+var (
+	// "struct of size 24 could be 16" (x/tools < v0.50.0).
+	legacySizeRE = regexp.MustCompile(`^struct of size (\d+) could be (\d+)$`)
+	// "struct with 16 pointer bytes could be 8" (x/tools < v0.50.0).
+	legacyPtrRE = regexp.MustCompile(`^struct with (\d+) pointer bytes could be (\d+)$`)
+	// "Big has size 40 (allocator size class 48) but the optimal size is 24
+	// leading to a waste of 24 bytes (50%)" (x/tools >= v0.50.0).
+	sizeRE = regexp.MustCompile(`^\S+ has size (\d+)(?: \([^)]*\))? but the optimal size is (\d+)\b`)
+	// "V has 16 leading bytes of pointer data but optimal value is 8"
+	// (x/tools >= v0.50.0).
+	ptrRE = regexp.MustCompile(`^\S+ has (\d+) leading bytes of pointer data but optimal value is (\d+)$`)
+)
 
 // Aligner implements common.Aligner.
 type Aligner struct{}
@@ -81,7 +94,10 @@ func (a *Aligner) Findings(t common.Target, opts common.Options) ([]common.Findi
 // stripping and all active filters. Returns nil when the finding should be
 // suppressed.
 func buildFinding(t common.Target, d analysis.Diagnostic, names map[token.Pos]string, structs map[token.Pos]*types.Struct, nolints map[token.Pos]nolintInfo, opts common.Options) *common.Finding {
-	f := common.Finding{Package: t.PkgPath, Fset: t.Fset, Pos: d.Pos, Message: d.Message}
+	f := common.Finding{Package: t.PkgPath, Fset: t.Fset, Pos: d.Pos}
+	var actual, optimal int64
+	var pointerOnly bool
+	f.Message, actual, optimal, pointerOnly = normalizeMessage(d.Message)
 	if len(d.SuggestedFixes) > 0 && len(d.SuggestedFixes[0].TextEdits) > 0 {
 		e := d.SuggestedFixes[0].TextEdits[0]
 		f.Pos = e.Pos
@@ -99,9 +115,9 @@ func buildFinding(t common.Target, d analysis.Diagnostic, names map[token.Pos]st
 			f.Proposed = s
 		}
 	}
+	f.OldSize, f.NewSize = findingSizes(t, structs[f.Pos], actual, optimal, pointerOnly)
 	f.Name = names[f.Pos]
 	f.TypeParams = typeParamNames(t, f.Name)
-	f.OldSize, f.NewSize = parseSizes(f.Message)
 
 	if len(opts.Patterns) > 0 && !match.MatchAny(opts.Patterns, f.Name) {
 		return nil
@@ -118,6 +134,22 @@ func buildFinding(t common.Target, d analysis.Diagnostic, names map[token.Pos]st
 		}
 	}
 	return &f
+}
+
+// findingSizes returns the old and new struct sizes for a diagnostic whose
+// normalized integers are actual and optimal. For a pointer-only finding they
+// are pointer-byte counts: moving pointers earlier helps the GC but leaves the
+// struct's size unchanged, so both sizes are the struct's actual size (or 0
+// when st is unknown) and nothing counts as saved.
+func findingSizes(t common.Target, st *types.Struct, actual, optimal int64, pointerOnly bool) (oldSize, newSize int64) {
+	if !pointerOnly {
+		return actual, optimal
+	}
+	if st == nil {
+		return 0, 0
+	}
+	size := t.Sizes.Sizeof(st)
+	return size, size
 }
 
 // isCachePadded reports whether the struct at pos (or the named type name)
@@ -167,15 +199,32 @@ func typeParamNames(t common.Target, name string) string {
 	return "[" + strings.Join(parts, ", ") + "]"
 }
 
-// parseSizes extracts the two integers the fieldalignment message reports,
-// e.g. "struct of size 24 could be 16" -> (24, 16). Returns (0,0) if absent.
-func parseSizes(msg string) (old, neu int64) {
-	nums := sizeNumRE.FindAllString(msg, 2)
-	if len(nums) == 2 {
-		old, _ = strconv.ParseInt(nums[0], 10, 64)
-		neu, _ = strconv.ParseInt(nums[1], 10, 64)
+// normalizeMessage rewrites a fieldalignment diagnostic into structalign's
+// stable wording and extracts the two integers it reports, e.g.
+// "Big has size 40 (allocator size class 48) but the optimal size is 24 ..."
+// -> ("struct of size 40 could be 24", 40, 24, false). For the pointer-bytes
+// variant pointerOnly is true and the integers are pointer-byte counts, not
+// sizes. An unrecognized message is returned unchanged with (0, 0, false).
+func normalizeMessage(msg string) (canonical string, actual, optimal int64, pointerOnly bool) {
+	for _, p := range []struct {
+		re          *regexp.Regexp
+		format      string
+		pointerOnly bool
+	}{
+		{legacySizeRE, "struct of size %d could be %d", false},
+		{sizeRE, "struct of size %d could be %d", false},
+		{legacyPtrRE, "struct with %d pointer bytes could be %d", true},
+		{ptrRE, "struct with %d pointer bytes could be %d", true},
+	} {
+		m := p.re.FindStringSubmatch(msg)
+		if m == nil {
+			continue
+		}
+		actual, _ = strconv.ParseInt(m[1], 10, 64)
+		optimal, _ = strconv.ParseInt(m[2], 10, 64)
+		return fmt.Sprintf(p.format, actual, optimal), actual, optimal, p.pointerOnly
 	}
-	return old, neu
+	return msg, 0, 0, false
 }
 
 // structNameIndex maps the position of each named struct type's StructType node

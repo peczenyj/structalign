@@ -32,11 +32,14 @@ func _DiffStyleNoOp() {
 var _DiffStyleValues = []DiffStyle{DiffUnified, DiffSide, DiffNone}
 
 var _DiffStyleNameToValueMap = map[string]DiffStyle{
-	_DiffStyleName[0:7]:        DiffUnified,
+	_DiffStyleName[0:7]:   DiffUnified,
+	_DiffStyleName[7:11]:  DiffSide,
+	_DiffStyleName[11:15]: DiffNone,
+}
+
+var _DiffStyleLowerNameToValueMap = map[string]DiffStyle{
 	_DiffStyleLowerName[0:7]:   DiffUnified,
-	_DiffStyleName[7:11]:       DiffSide,
 	_DiffStyleLowerName[7:11]:  DiffSide,
-	_DiffStyleName[11:15]:      DiffNone,
 	_DiffStyleLowerName[11:15]: DiffNone,
 }
 
@@ -53,7 +56,7 @@ func DiffStyleString(s string) (DiffStyle, error) {
 		return val, nil
 	}
 
-	if val, ok := _DiffStyleNameToValueMap[strings.ToLower(s)]; ok {
+	if val, ok := _DiffStyleLowerNameToValueMap[strings.ToLower(s)]; ok {
 		return val, nil
 	}
 	return 0, fmt.Errorf("%s does not belong to DiffStyle values", s)

@@ -32,11 +32,14 @@ func _ColorizeNoOp() {
 var _ColorizeValues = []Colorize{ColorizeAuto, ColorizeAlways, ColorizeNever}
 
 var _ColorizeNameToValueMap = map[string]Colorize{
-	_ColorizeName[0:4]:        ColorizeAuto,
+	_ColorizeName[0:4]:   ColorizeAuto,
+	_ColorizeName[4:10]:  ColorizeAlways,
+	_ColorizeName[10:15]: ColorizeNever,
+}
+
+var _ColorizeLowerNameToValueMap = map[string]Colorize{
 	_ColorizeLowerName[0:4]:   ColorizeAuto,
-	_ColorizeName[4:10]:       ColorizeAlways,
 	_ColorizeLowerName[4:10]:  ColorizeAlways,
-	_ColorizeName[10:15]:      ColorizeNever,
 	_ColorizeLowerName[10:15]: ColorizeNever,
 }
 
@@ -53,7 +56,7 @@ func ColorizeString(s string) (Colorize, error) {
 		return val, nil
 	}
 
-	if val, ok := _ColorizeNameToValueMap[strings.ToLower(s)]; ok {
+	if val, ok := _ColorizeLowerNameToValueMap[strings.ToLower(s)]; ok {
 		return val, nil
 	}
 	return 0, fmt.Errorf("%s does not belong to Colorize values", s)

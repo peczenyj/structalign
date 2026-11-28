@@ -5,7 +5,7 @@ workflow, commit conventions, and the release process.
 
 ## Prerequisites
 
-- **Go 1.25+** (the floor set by `golang.org/x/tools`).
+- **Go 1.27+** (the floor set in `go.mod`).
 - [`git-cliff`](https://git-cliff.org) — to regenerate `CHANGELOG.md`.
 - [`goreleaser`](https://goreleaser.com) — to validate/build releases locally.
 - Python 3 + Pillow — only needed to regenerate the README screenshot.
@@ -24,7 +24,7 @@ task --list         # list all tasks
 ```
 
 Run `task ci` before pushing — it mirrors the CI job. CI also runs the matrix
-across Go 1.25.0 and stable.
+across Go 1.27.0 and stable.
 
 When you change diff or inspect output, refresh the README screenshot:
 

@@ -1,7 +1,7 @@
 # structalign
 
 [![Latest release](https://img.shields.io/github/release/peczenyj/structalign.svg)](https://github.com/peczenyj/structalign/releases/latest)
-![Go Version](https://img.shields.io/badge/Go-%3E%3D%201.25-%23007d9c)
+![Go Version](https://img.shields.io/badge/Go-%3E%3D%201.27-%23007d9c)
 [![GoDoc](https://pkg.go.dev/badge/github.com/peczenyj/structalign)](http://pkg.go.dev/github.com/peczenyj/structalign)
 [![CI](https://github.com/peczenyj/structalign/actions/workflows/ci.yml/badge.svg)](https://github.com/peczenyj/structalign/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/peczenyj/structalign/graph/badge.svg)](https://codecov.io/gh/peczenyj/structalign)
@@ -486,7 +486,7 @@ exactly. Only the *presentation* is new.
 
 ## Building from source
 
-Requires **Go 1.25+** (the floor set by `golang.org/x/tools`). The repo uses
+Requires **Go 1.27+** (the floor set in `go.mod`). The repo uses
 [Task](https://taskfile.dev) ([`golangci-lint`](https://golangci-lint.run) handles
 both linting and formatting); the `Makefile` just delegates to `task`.
 

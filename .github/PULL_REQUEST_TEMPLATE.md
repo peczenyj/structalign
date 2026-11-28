@@ -23,7 +23,7 @@ Keep the PR focused: one logical change per pull request.
 - [ ] `task ci` passes locally (tidy check + lint + build + test + smoke).
 - [ ] I added or updated tests for my change.
 - [ ] I updated the documentation (README / godoc / `AGENTS.md`) where relevant.
-- [ ] I kept the change compatible with the supported Go floor (1.25+).
+- [ ] I kept the change compatible with the supported Go floor (1.27+).
 
 ## Notes for reviewers
 
