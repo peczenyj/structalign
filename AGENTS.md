@@ -67,9 +67,13 @@ upstream `fieldalignment.Analyzer` and intercepts the `SuggestedFix` it already
 produces. The pipeline, orchestrated by `app.Run`:
 
 1. **`loader.Load`** resolves CLI args via `golang.org/x/tools/go/packages`
-   (`./...`, import paths, dirs, and — via `normalizeArgs` — single `.go` files)
-   into `[]common.Target`. A `Target` is a loader-agnostic view of one typed
-   package (syntax, types, type info, sizes) — it hides `go/packages.Package`.
+   (`./...`, import paths, dirs, and — via `splitArgs` and `file=` queries —
+   single `.go` files) into `[]common.Target`. A `Target` is a loader-agnostic
+   view of one typed package (syntax, types, type info, sizes) — it hides
+   `go/packages.Package`. A package loaded only for file arguments carries them
+   in `Target.Files`, and `align`/`layout` skip structs outside them
+   (`structfilter.InRequestedFile`); a package another pattern names in full is
+   not scoped.
 2. **`align.Findings`** runs the analyzer over a `Target` (wiring an
    `analysis.Pass` and satisfying the `inspect` pass with `inspector.New`) and
    returns `[]common.Finding` — plain data (original + proposed struct text +

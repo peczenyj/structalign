@@ -18,7 +18,7 @@ func TestLoadSingleFile(t *testing.T) {
 	file := filepath.Join(dir, "types.go")
 	require.NoError(t, os.WriteFile(file, []byte(src), 0o644))
 
-	// A bare .go path is rewritten to a file= query by normalizeArgs.
+	// A bare .go path is loaded through a file= query (see splitArgs).
 	targets, err := loader.New(false).Load(file)
 	require.NoError(t, err)
 	require.NotEmpty(t, targets)
@@ -139,4 +139,25 @@ func TestLoadDeduplicatesOverlappingPatterns(t *testing.T) {
 	targets, err := loader.New(false).Load(".", "types.go")
 	require.NoError(t, err)
 	assert.Equal(t, 1, countDefs(targets, "Mixed"))
+}
+
+// A bare .go argument loads its whole package (to type-check it) but records
+// the file so analysis can be scoped to it; package patterns are unscoped.
+func TestLoadRecordsRequestedFiles(t *testing.T) {
+	dir := writeModule(t, map[string]string{
+		"a.go": "package sample\n\ntype A struct{ X int }\n",
+		"b.go": "package sample\n\ntype B struct{ X int }\n",
+	})
+
+	targets, err := loader.New(false).Load("b.go")
+	require.NoError(t, err)
+	require.Len(t, targets, 1)
+	require.Len(t, targets[0].Files, 1)
+	assert.Equal(t, "b.go", filepath.Base(targets[0].Files[0]))
+	assert.True(t, filepath.IsAbs(targets[0].Files[0]))
+
+	targets, err = loader.New(false).Load(".", filepath.Join(dir, "b.go"))
+	require.NoError(t, err)
+	require.Len(t, targets, 1)
+	assert.Empty(t, targets[0].Files, "the directory pattern covers the whole package")
 }

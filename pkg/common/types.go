@@ -27,6 +27,11 @@ type Target struct {
 	Sizes Sizes
 	// Errors lists any syntax or type-checking errors encountered during package loading.
 	Errors []error
+	// Files, when non-empty, restricts analysis to structs declared in these
+	// files (absolute paths, as positions in Fset report them): the package
+	// was loaded only because single .go files of it were requested. Empty
+	// means every file in Syntax.
+	Files []string
 }
 
 // Finding is one struct whose fields could be reordered to use less memory.

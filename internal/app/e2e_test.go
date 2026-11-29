@@ -80,3 +80,33 @@ func TestRunGenericPointerOnlyDoesNotPanic(t *testing.T) {
 	assert.Equal(t, 1, code, stderr)
 	assert.Contains(t, stdout, "G[T]")
 }
+
+// A .go file argument scopes the run to that file, not its whole package (as
+// a pre-commit hook passing only the changed files expects).
+func TestRunSingleFileScopesToThatFile(t *testing.T) {
+	files := map[string]string{
+		"a.go": "package sample\n\n" + badStruct,
+		"b.go": "package sample\n\ntype Other struct {\n\tA bool\n\tB int64\n\tC bool\n}\n",
+	}
+
+	code, stdout, _ := runModule(t, files, "b.go")
+	assert.Equal(t, 1, code)
+	assert.Contains(t, stdout, "Other")
+	assert.NotContains(t, stdout, "Bad", "a.go was not requested")
+
+	_, stdout, _ = runModule(t, files, "-inspect", "b.go")
+	assert.Contains(t, stdout, "Other")
+	assert.NotContains(t, stdout, "Bad")
+
+	// A directory (or ./...) still covers the whole package, even alongside a
+	// file argument from the same package.
+	_, stdout, _ = runModule(t, files, ".", "b.go")
+	assert.Equal(t, 1, strings.Count(stdout, "Bad:"), stdout)
+	assert.Equal(t, 1, strings.Count(stdout, "Other:"), stdout)
+
+	code, stdout, _ = runModule(t, map[string]string{
+		"a.go": "package sample\n\n" + badStruct,
+		"b.go": "package sample\n\ntype Fine struct{ A int64 }\n",
+	}, "b.go")
+	assert.Equal(t, 0, code, "a.go's finding must not fail a run scoped to b.go: %s", stdout)
+}

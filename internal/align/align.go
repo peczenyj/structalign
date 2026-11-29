@@ -123,6 +123,9 @@ func buildFinding(t common.Target, d analysis.Diagnostic, names map[token.Pos]st
 	if len(opts.Patterns) > 0 && !match.MatchAny(opts.Patterns, f.Name) {
 		return nil
 	}
+	if !structfilter.InRequestedFile(t, f.Pos) {
+		return nil
+	}
 	if !opts.IncludeGenerated && structfilter.InGeneratedFile(t, f.Pos) {
 		return nil
 	}

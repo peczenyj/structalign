@@ -127,7 +127,8 @@ structalign -inspect -type=Config ./pkg    # one struct's per-field layout
 structalign [flags] [packages]
 
   packages        Go package patterns: ./..., import paths, directories, or
-                  single .go files (defaults the go tool understands)
+                  single .go files (defaults the go tool understands; a
+                  file argument reports only that file's structs)
 
   -diff value     diff style: unified|side|none       (default "unified")
   -format value   output format: text|json           (default "text")

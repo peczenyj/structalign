@@ -75,6 +75,9 @@ func (i *Inspector) buildLayout(t common.Target, n string, tn *types.TypeName, o
 	if st == nil {
 		return common.Layout{}, false
 	}
+	if !structfilter.InRequestedFile(t, tn.Pos()) {
+		return common.Layout{}, false
+	}
 	if !opts.IncludeGenerated && structfilter.InGeneratedFile(t, tn.Pos()) {
 		return common.Layout{}, false
 	}
