@@ -93,3 +93,15 @@ func TestFindingsNolintLintersConfigurable(t *testing.T) {
 	assert.True(t, names["Suppressed"], "fieldalignment token not in the configured set => not suppressed")
 	assert.False(t, names["Trailing"], "bare //nolint is always honored regardless of the configured set")
 }
+
+func TestFindingsRespectNolintWithExplanation(t *testing.T) {
+	src := "package sample\n\n//nolint:fieldalignment // padding kept on purpose\ntype Reason struct {\n\tA bool\n\tB int64\n\tC bool\n}\n"
+	tgt := testutil.Target(t, src)
+
+	findings, err := align.New().Findings(tgt, common.Options{
+		RespectNolint: true,
+		NolintLinters: []string{"fieldalignment"},
+	})
+	require.NoError(t, err)
+	assert.Empty(t, findings, "//nolint:fieldalignment // reason must suppress the finding")
+}

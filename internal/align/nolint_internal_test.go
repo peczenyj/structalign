@@ -43,3 +43,30 @@ func TestParseNolintBlockComment(t *testing.T) {
 		})
 	}
 }
+
+// The canonical golangci-lint form carries an explanation after the linter
+// list ("//nolint:fieldalignment // reason"); the explanation must not leak
+// into the last token.
+func TestParseNolintExplanation(t *testing.T) {
+	cases := []struct {
+		name   string
+		text   string
+		tokens []string
+	}{
+		{"single token", "//nolint:fieldalignment // padding kept on purpose", []string{"fieldalignment"}},
+		{"several tokens", "//nolint:govet,fieldalignment // why", []string{"govet", "fieldalignment"}},
+		{"no space before explanation", "//nolint:fieldalignment//why", []string{"fieldalignment"}},
+		{"block comment", "/* nolint:fieldalignment // why */", []string{"fieldalignment"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			var info nolintInfo
+			parseNolint(c.text, &info)
+			assert.False(t, info.bare)
+			assert.Len(t, info.tokens, len(c.tokens))
+			for _, tok := range c.tokens {
+				assert.Contains(t, info.tokens, tok)
+			}
+		})
+	}
+}
