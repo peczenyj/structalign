@@ -17,20 +17,22 @@ func TestIsCachePaddedFallback(t *testing.T) {
 	st := types.NewStruct([]*types.Var{field}, nil)
 
 	samplePkg := types.NewPackage("sample", "sample")
-	samplePkg.Scope().Insert(types.NewTypeName(token.NoPos, samplePkg, "WithPad", types.NewNamed(types.NewTypeName(token.NoPos, samplePkg, "WithPad", nil), st, nil)))
+	withPad := types.NewTypeName(token.NoPos, samplePkg, "WithPad", nil)
+	types.NewNamed(withPad, st, nil)
+	plain := types.NewTypeName(token.NoPos, samplePkg, "Plain", nil)
+	types.NewNamed(plain, types.NewStruct(nil, nil), nil)
 
-	tgt := common.Target{Types: samplePkg}
 	structs := make(map[token.Pos]*types.Struct)
 	// Empty map ensures we hit the fallback.
 
-	// Named type that exists
-	assert.True(t, isCachePadded(tgt, token.NoPos, "WithPad", structs))
+	// Named type with a pad
+	assert.True(t, isCachePadded(token.NoPos, withPad, structs))
 
-	// Named type that doesn't exist
-	assert.False(t, isCachePadded(tgt, token.NoPos, "NoSuchType", structs))
+	// Named type without one
+	assert.False(t, isCachePadded(token.NoPos, plain, structs))
 
 	// Anonymous fallback
-	assert.False(t, isCachePadded(tgt, token.NoPos, "", structs))
+	assert.False(t, isCachePadded(token.NoPos, nil, structs))
 }
 
 func TestNormalizeStructError(t *testing.T) {

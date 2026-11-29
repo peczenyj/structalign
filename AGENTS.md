@@ -215,8 +215,10 @@ to swap it back for the internal package — it won't compile from this module.
   renders it as an aligned `-- assume …` marker, and `Layout.Note` carries the
   top-line disclaimer.
 - **Struct name labeling** depends on `structNameIndex` (in `align`) mapping
-  `StructType.Pos()` to the declared type name, because the analyzer reports at
-  that position. Anonymous structs have no name and are filtered out by any
+  `StructType.Pos()` to the declared type name and its `*types.TypeName` (from
+  `TypesInfo.Defs`, never a package-scope lookup by name, so a function-local
+  type can't pick up a package-level namesake's type params), because the
+  analyzer reports at that position. Anonymous structs have no name and are filtered out by any
   non-empty `-type` glob (`match.MatchAny`).
 - **Tag stripping** (`stripStructTags` in `align`, on by default; `-tags` preserves them) removes diff
   noise from gofmt re-aligning tags when columns shift; best-effort (falls back to

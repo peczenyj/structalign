@@ -1,6 +1,7 @@
 package align
 
 import (
+	"go/types"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -16,10 +17,14 @@ func TestTypeParamNames(t *testing.T) {
 		"type Alias = int\n"
 	tgt := testutil.Target(t, src)
 
-	assert.Equal(t, "[T]", typeParamNames(tgt, "Generic"), "single type parameter")
-	assert.Equal(t, "[K, V]", typeParamNames(tgt, "Pair"), "multiple type parameters")
-	assert.Empty(t, typeParamNames(tgt, "Plain"), "non-generic named type")
-	assert.Empty(t, typeParamNames(tgt, ""), "anonymous (no name)")
-	assert.Empty(t, typeParamNames(tgt, "Missing"), "name not in scope")
-	assert.Empty(t, typeParamNames(tgt, "Alias"), "alias resolves to a non-Named type")
+	lookup := func(name string) *types.TypeName {
+		tn, _ := tgt.Types.Scope().Lookup(name).(*types.TypeName)
+		return tn
+	}
+
+	assert.Equal(t, "[T]", typeParamNames(lookup("Generic")), "single type parameter")
+	assert.Equal(t, "[K, V]", typeParamNames(lookup("Pair")), "multiple type parameters")
+	assert.Empty(t, typeParamNames(lookup("Plain")), "non-generic named type")
+	assert.Empty(t, typeParamNames(nil), "anonymous (no type name)")
+	assert.Empty(t, typeParamNames(lookup("Alias")), "alias resolves to a non-Named type")
 }
