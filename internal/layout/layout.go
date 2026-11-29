@@ -195,13 +195,14 @@ func computeLayout(name string, st, display *types.Struct, assumed []string, s c
 		fsize := s.Sizeof(vars[i].Type())
 		dv := display.Field(i) // origin field: drives the rendered type + marker
 		lf := common.LayoutField{
-			Name:   vars[i].Name(),
-			Type:   types.TypeString(dv.Type(), qualifierForLayout(dv)),
-			Tag:    st.Tag(i),
-			Assume: fieldAssume(dv.Type(), assumed),
-			Offset: offsets[i],
-			Size:   fsize,
-			Align:  s.Alignof(vars[i].Type()),
+			Name:     vars[i].Name(),
+			Type:     types.TypeString(dv.Type(), qualifierForLayout(dv)),
+			Tag:      st.Tag(i),
+			Assume:   fieldAssume(dv.Type(), assumed),
+			Embedded: dv.Embedded(),
+			Offset:   offsets[i],
+			Size:     fsize,
+			Align:    s.Alignof(vars[i].Type()),
 		}
 		end := offsets[i] + fsize
 		next := total

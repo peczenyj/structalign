@@ -380,7 +380,9 @@ see a scalar's size, inspect a struct that contains it — a `string` field show
 text, for both diff and inspect modes. It carries the same data the text
 renderers show — findings include `original` / `proposed`, `oldSize` /
 `newSize` / `bytesSaved`; inspect layouts include per-field
-`offset` / `size` / `align` / `padding` and the generic `assume` notes.
+`offset` / `size` / `align` / `padding`, the generic `assume` notes, and
+`"embedded": true` for an embedded field (whose `name` is the implicit field
+name, e.g. `Mutex` for `sync.Mutex`).
 
 ```
 $ structalign -format=json -type=Mixed ./_example

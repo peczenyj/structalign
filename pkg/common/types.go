@@ -63,6 +63,9 @@ type LayoutField struct {
 	Tag string
 	// Assume is the assumed type parameter(s) for a generic field, e.g. "T=any", or empty if none exists.
 	Assume string
+	// Embedded reports whether the field is embedded (e.g. `sync.Mutex`);
+	// Name is then the implicit field name and Type the embedded type.
+	Embedded bool
 	// Offset is the byte offset of the field within the struct layout.
 	Offset int64
 	// Size is the size of the field's type in bytes.
