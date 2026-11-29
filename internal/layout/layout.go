@@ -3,7 +3,7 @@
 package layout
 
 import (
-	"go/token"
+	"cmp"
 	"go/types"
 	"slices"
 	"strings"
@@ -20,54 +20,53 @@ type Inspector struct{}
 func New() *Inspector { return &Inspector{} }
 
 // Layouts returns the layout of each named struct in t controlled by opts
-// (nil patterns = all). A generic type has no concrete layout until it is
-// instantiated, so it is measured with each type parameter replaced by a
-// representative type (its constraint's core type, else interface{}) and the
-// returned Layout carries a Note disclaiming the approximation.
+// (nil patterns = all), ordered by name and then source position. A generic
+// type has no concrete layout until it is instantiated, so it is measured with
+// each type parameter replaced by a representative type (its constraint's core
+// type, else interface{}) and the returned Layout carries a Note disclaiming
+// the approximation.
 func (i *Inspector) Layouts(t common.Target, opts common.Options) []common.Layout {
-	if t.Types == nil || t.Sizes == nil {
+	if t.Types == nil || t.Sizes == nil || t.TypesInfo == nil {
 		return nil
 	}
 
 	var out []common.Layout
-	// discovery via types.Info: finds all named structs, including local ones
-	// inside function bodies, which t.Types.Scope() would miss.
-	names := i.discoverStructNames(t)
-
-	// To avoid duplicates (multiple Defs for the same type name in different
-	// scopes), we track what we've seen.
-	seen := make(map[token.Pos]bool)
-
-	for _, n := range names {
-		if len(opts.Patterns) > 0 && !match.MatchAny(opts.Patterns, n) {
-			continue
-		}
-		// Search for the TypeName in the Info.Defs map
-		for _, obj := range t.TypesInfo.Defs {
-			tn, ok := obj.(*types.TypeName)
-			if !ok || tn.Name() != n || seen[tn.Pos()] {
-				continue
-			}
-			if l, ok := i.buildLayout(t, n, tn, opts); ok {
-				out = append(out, l)
-				seen[tn.Pos()] = true
-			}
+	for _, tn := range structTypeNames(t, opts.Patterns) {
+		if l, ok := i.buildLayout(t, tn.Name(), tn, opts); ok {
+			out = append(out, l)
 		}
 	}
 	return out
 }
 
-func (i *Inspector) discoverStructNames(t common.Target) []string {
-	var names []string
-	for id, obj := range t.TypesInfo.Defs {
-		if tn, ok := obj.(*types.TypeName); ok {
-			if _, ok := tn.Type().Underlying().(*types.Struct); ok {
-				names = append(names, id.Name)
-			}
+// structTypeNames returns every named struct type declared in t that matches
+// patterns (nil = all), ordered by name and then by position, so types that
+// share a name (function-local types, or a local type shadowing a
+// package-level one) come out in source order on every run. It reads
+// types.Info.Defs rather than the package scope so local types inside
+// function bodies are found too.
+func structTypeNames(t common.Target, patterns []string) []*types.TypeName {
+	var tns []*types.TypeName
+	for _, obj := range t.TypesInfo.Defs {
+		tn, ok := obj.(*types.TypeName)
+		if !ok {
+			continue
 		}
+		if _, ok := tn.Type().Underlying().(*types.Struct); !ok {
+			continue
+		}
+		if len(patterns) > 0 && !match.MatchAny(patterns, tn.Name()) {
+			continue
+		}
+		tns = append(tns, tn)
 	}
-	slices.Sort(names)
-	return names
+	slices.SortFunc(tns, func(a, b *types.TypeName) int {
+		if c := strings.Compare(a.Name(), b.Name()); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.Pos(), b.Pos())
+	})
+	return tns
 }
 
 func (i *Inspector) buildLayout(t common.Target, n string, tn *types.TypeName, opts common.Options) (common.Layout, bool) {
