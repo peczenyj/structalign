@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.1] - 2026-11-29
+
+### Removed
+
+- Remove Go Report Card badge from README
+
+### Fixed
+
+- Don't panic on generic structs with pointer-only findings or, in -inspect, on constraints built from another type parameter; analyze structs in files that import "C"; report each struct once with -tests; honor //nolint:fieldalignment // reason (#132)
+- //nolint covers function-local, var and nested structs and ignores doc prose; a .go file argument reports only that file; -inspect follows embedded constraints, shows embedded fields as written and lists same-named types in source order; local types no longer borrow a same-named generic's type parameters; an invalid env/RC value keeps the lower layer's setting; -no-rc parses like any boolean flag (#142)
+
 ## [0.8.0] - 2026-11-28
 
 ### Changed
@@ -238,6 +249,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Focus the README screenshot on the Record type
 - Document file/dir args instead of unsupported ./... (#5)
 
+[0.8.1]: https://github.com/peczenyj/structalign/compare/v0.8.0..v0.8.1
 [0.8.0]: https://github.com/peczenyj/structalign/compare/v0.7.2..v0.8.0
 [0.7.2]: https://github.com/peczenyj/structalign/compare/v0.7.1..v0.7.2
 [0.7.1]: https://github.com/peczenyj/structalign/compare/v0.7.0..v0.7.1
