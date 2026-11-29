@@ -169,3 +169,21 @@ type Box[T any] struct {
 	assert.Equal(t, "T=any", l.Fields[0].Assume, "aliased field should capture T")
 	assert.Equal(t, "T=any", l.Fields[1].Assume, "interface field should capture T")
 }
+
+// A constraint whose core type mentions another type parameter (V ~[2]K) has
+// no concrete stand-in; inspect used to panic in go/types sizing it.
+func TestLayoutsConstraintReferencingTypeParam(t *testing.T) {
+	src := "package sample\n\ntype Pair[K any, V interface{ ~[2]K }] struct {\n\tok bool\n\tv  V\n}\n"
+	tgt := testutil.Target(t, src)
+
+	var got []common.Layout
+	require.NotPanics(t, func() {
+		got = layout.New().Layouts(tgt, common.Options{Patterns: []string{"Pair"}})
+	})
+	require.Len(t, got, 1)
+	l := got[0]
+	assert.Equal(t, "[K, V]", l.TypeParams)
+	require.Len(t, l.Fields, 2)
+	assert.Equal(t, "V=any", l.Fields[1].Assume, "falls back to any")
+	assert.Equal(t, int64(24), l.Total, "bool + 16-byte interface on amd64")
+}

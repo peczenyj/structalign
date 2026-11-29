@@ -109,6 +109,11 @@ func resolveStruct(named *types.Named, typ types.Type) (st, display *types.Struc
 	assumed = make([]string, tps.Len())
 	for i := range tps.Len() {
 		rep := representativeType(tps.At(i))
+		// A core type built from another type parameter (V ~[2]K) is no
+		// concrete stand-in: go/types cannot size it, so assume any instead.
+		if mentionsTypeParam(rep, tps.Len()) {
+			rep = types.Universe.Lookup("any").Type()
+		}
 		args[i] = rep
 		pnames[i] = tps.At(i).Obj().Name()
 		assumed[i] = tps.At(i).Obj().Name() + "=" + types.TypeString(rep, nil)
@@ -150,6 +155,14 @@ func representativeType(tp *types.TypeParam) types.Type {
 		}
 	}
 	return anyType
+}
+
+// mentionsTypeParam reports whether typ references any of a generic type's n
+// type parameters.
+func mentionsTypeParam(typ types.Type, n int) bool {
+	used := make([]bool, n)
+	collectTypeParams(typ, used, make(map[types.Type]bool))
+	return slices.Contains(used, true)
 }
 
 // computeLayout sizes st (the instantiated struct) but renders field types and
