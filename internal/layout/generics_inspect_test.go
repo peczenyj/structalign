@@ -187,3 +187,20 @@ func TestLayoutsConstraintReferencingTypeParam(t *testing.T) {
 	assert.Equal(t, "V=any", l.Fields[1].Assume, "falls back to any")
 	assert.Equal(t, int64(24), l.Total, "bool + 16-byte interface on amd64")
 }
+
+// A constraint that embeds a named constraint interface has that interface's
+// core type: T in Num[T interface{ Ord }] is laid out as int64, not as a
+// 16-byte interface.
+func TestLayoutsConstraintEmbeddingNamedConstraint(t *testing.T) {
+	src := "package sample\n\ntype Ord interface{ ~int64 }\n\ntype Num[T interface{ Ord }] struct {\n\ta bool\n\tv T\n}\n\ntype Direct[T Ord] struct {\n\ta bool\n\tv T\n}\n"
+	tgt := testutil.Target(t, src)
+
+	got := layout.New().Layouts(tgt, common.Options{})
+	require.Len(t, got, 2)
+	for _, l := range got {
+		require.Len(t, l.Fields, 2, l.Name)
+		assert.Equal(t, "T=int64", l.Fields[1].Assume, l.Name)
+		assert.Equal(t, int64(8), l.Fields[1].Size, l.Name)
+		assert.Equal(t, int64(16), l.Total, l.Name)
+	}
+}

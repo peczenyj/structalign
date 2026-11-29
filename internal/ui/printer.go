@@ -275,12 +275,16 @@ func (p *Printer) renderSideBySide(a, b string) {
 
 func (p *Printer) renderLayout(l common.Layout, verbose, keepTags bool) {
 	th := p.theme()
-	// Field declaration is "<name> <type>" (plus tag when -tags is set); align
-	// all comments to the widest declaration.
+	// Field declaration is "<name> <type>", or just the type for an embedded
+	// field (plus tag when -tags is set); align all comments to the widest
+	// declaration.
 	decls := make([]string, len(l.Fields))
 	declWidth := 0
 	for i, f := range l.Fields {
 		decls[i] = f.Name + " " + f.Type
+		if f.Embedded {
+			decls[i] = f.Type
+		}
 		if keepTags && f.Tag != "" {
 			decls[i] += " `" + f.Tag + "`"
 		}

@@ -127,7 +127,8 @@ structalign -inspect -type=Config ./pkg    # one struct's per-field layout
 structalign [flags] [packages]
 
   packages        Go package patterns: ./..., import paths, directories, or
-                  single .go files (defaults the go tool understands)
+                  single .go files (defaults the go tool understands; a
+                  file argument reports only that file's structs)
 
   -diff value     diff style: unified|side|none       (default "unified")
   -format value   output format: text|json           (default "text")
@@ -380,7 +381,9 @@ see a scalar's size, inspect a struct that contains it — a `string` field show
 text, for both diff and inspect modes. It carries the same data the text
 renderers show — findings include `original` / `proposed`, `oldSize` /
 `newSize` / `bytesSaved`; inspect layouts include per-field
-`offset` / `size` / `align` / `padding` and the generic `assume` notes.
+`offset` / `size` / `align` / `padding`, the generic `assume` notes, and
+`"embedded": true` for an embedded field (whose `name` is the implicit field
+name, e.g. `Mutex` for `sync.Mutex`).
 
 ```
 $ structalign -format=json -type=Mixed ./_example
@@ -437,8 +440,14 @@ structalign -skip-cache-padded ./...         # skip structs guarded by cpu.Cache
   [`cpu.CacheLinePad`](https://pkg.go.dev/golang.org/x/sys/cpu#CacheLinePad) field
   alone, since reordering would move the pad and defeat its false-sharing guard.
 - **`//nolint` directives are respected by default** (diff mode): a struct whose
-  type declaration carries a recognized `//nolint` — `//nolint:fieldalignment` or
-  a bare `//nolint` — is suppressed, matching golangci-lint. `-nolint-linters`
+  declaration carries a recognized `//nolint` — `//nolint:fieldalignment` or
+  a bare `//nolint`, optionally followed by a `// reason` — is suppressed,
+  matching golangci-lint. Like golangci-lint, a directive covers the whole
+  declaration it annotates: a type or `var` (package-level or inside a
+  function), a struct field, or a function, including any struct nested inside
+  it; a directive on a struct's opening line covers that struct. Only the
+  machine-readable form counts, so prose such as `// nolint directives are …`
+  in a doc comment is not a directive. `-nolint-linters`
   customizes which named tokens count (default `fieldalignment`; e.g.
   `-nolint-linters=fieldalignment,betteralign`); a bare `//nolint` always counts.
   `-show-nolint` reveals suppressed structs (audit mode). Inspect mode ignores

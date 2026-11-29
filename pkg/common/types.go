@@ -27,6 +27,11 @@ type Target struct {
 	Sizes Sizes
 	// Errors lists any syntax or type-checking errors encountered during package loading.
 	Errors []error
+	// Files, when non-empty, restricts analysis to structs declared in these
+	// files (absolute paths, as positions in Fset report them): the package
+	// was loaded only because single .go files of it were requested. Empty
+	// means every file in Syntax.
+	Files []string
 }
 
 // Finding is one struct whose fields could be reordered to use less memory.
@@ -63,6 +68,9 @@ type LayoutField struct {
 	Tag string
 	// Assume is the assumed type parameter(s) for a generic field, e.g. "T=any", or empty if none exists.
 	Assume string
+	// Embedded reports whether the field is embedded (e.g. `sync.Mutex`);
+	// Name is then the implicit field name and Type the embedded type.
+	Embedded bool
 	// Offset is the byte offset of the field within the struct layout.
 	Offset int64
 	// Size is the size of the field's type in bytes.

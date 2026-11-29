@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"runtime/debug"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/peczenyj/structalign/internal/align"
@@ -179,7 +180,7 @@ func (a *App) Run(args []string) int {
 			if fs.Lookup(k) == nil {
 				continue
 			}
-			if err := fs.Set(k, v); err != nil {
+			if err := setLayer(fs, k, v); err != nil {
 				fmt.Fprintf(a.Stderr, "structalign: config: %s: %v\n", k, err)
 			}
 		}
@@ -188,7 +189,7 @@ func (a *App) Run(args []string) int {
 	// Apply environment variables.
 	fs.VisitAll(func(f *flag.Flag) {
 		if val := os.Getenv(config.EnvName(f.Name)); val != "" {
-			if err := fs.Set(f.Name, val); err != nil {
+			if err := setLayer(fs, f.Name, val); err != nil {
 				fmt.Fprintf(a.Stderr, "structalign: env: %s: %v\n", f.Name, err)
 			}
 		}
@@ -344,6 +345,24 @@ func (a *App) Run(args []string) int {
 	return 0
 }
 
+// setLayer applies one configuration layer's value (RC file or environment) to
+// the named flag. On an invalid value it restores the flag's previous value,
+// because the flag.Value implementations (the standard ones and enumer's)
+// assign before they report the error, which would otherwise reset a valid
+// lower-layer value to the zero value.
+func setLayer(fs *flag.FlagSet, name, value string) error {
+	f := fs.Lookup(name)
+	if f == nil {
+		return fs.Set(name, value) // reports "no such flag"
+	}
+	prev := f.Value.String()
+	if err := fs.Set(name, value); err != nil {
+		_ = f.Value.Set(prev) // prev came from String, so it parses back
+		return err
+	}
+	return nil
+}
+
 func cmp[T ~int | ~int64](a, b T) int {
 	if a < b {
 		return -1
@@ -364,10 +383,13 @@ var eggRE = regexp.MustCompile(`^--?([^=]+)(?:=(.*))?$`)
 // slice. The egg flags are stripped; -no-rc is left in place so fs.Parse can
 // also bind it to opt.noRC. Stops at the first "--" separator.
 //
+// Values are read as flag.Parse reads booleans (strconv.ParseBool), and an
+// explicit -no-rc on the command line, true or false, overrides
+// STRUCTALIGN_NO_RC, keeping the CLI > env precedence.
+//
 //nolint:gocyclo // parsing early flags and easter eggs naturally involves high branching
 func (a *App) scanEarlyFlags(args []string) (theme string, noRC bool, filtered []string) {
-	noRCEnv := os.Getenv("STRUCTALIGN_NO_RC")
-	noRC = noRCEnv == "true" || noRCEnv == "1"
+	noRC, _ = strconv.ParseBool(os.Getenv("STRUCTALIGN_NO_RC"))
 	filtered = make([]string, 0, len(args))
 	afterDD := false
 	for _, arg := range args {
@@ -378,16 +400,17 @@ func (a *App) scanEarlyFlags(args []string) (theme string, noRC bool, filtered [
 		}
 
 		if m := eggRE.FindStringSubmatch(arg); m != nil {
-			name, val := m[1], m[2]
+			name := m[1]
+			on, set := boolArg(arg, m[2])
 			if name == "no-rc" {
-				if !strings.Contains(arg, "=") || val == "true" || val == "1" {
-					noRC = true
+				if set {
+					noRC = on
 				}
 				filtered = append(filtered, arg)
 				continue
 			}
 			if name == "cga" || name == "green" || name == "amber" {
-				if !strings.Contains(arg, "=") || val == "true" || val == "1" {
+				if on {
 					theme = name
 				}
 				continue
@@ -396,6 +419,17 @@ func (a *App) scanEarlyFlags(args []string) (theme string, noRC bool, filtered [
 		filtered = append(filtered, arg)
 	}
 	return theme, noRC, filtered
+}
+
+// boolArg reads a boolean flag argument the way flag.Parse does: a bare
+// "-name" is true, and "-name=value" takes strconv.ParseBool(value). set is
+// false when the value does not parse (fs.Parse then reports the error).
+func boolArg(arg, value string) (on, set bool) {
+	if !strings.Contains(arg, "=") {
+		return true, true
+	}
+	on, err := strconv.ParseBool(value)
+	return on, err == nil
 }
 
 // stdoutFile returns the *os.File behind w for terminal queries, or nil when

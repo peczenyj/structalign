@@ -6,6 +6,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 	"strings"
 
 	"github.com/peczenyj/structalign/pkg/common"
@@ -66,6 +67,18 @@ func generatedMarkers(f *ast.File) []string {
 		}
 	}
 	return markers
+}
+
+// InRequestedFile reports whether pos falls in one of the files t.Files
+// restricts analysis to; always true when t.Files is empty.
+func InRequestedFile(t common.Target, pos token.Pos) bool {
+	if len(t.Files) == 0 {
+		return true
+	}
+	if t.Fset == nil {
+		return false
+	}
+	return slices.Contains(t.Files, t.Fset.Position(pos).Filename)
 }
 
 // HasCacheLinePad reports whether st has a field of type

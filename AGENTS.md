@@ -67,9 +67,13 @@ upstream `fieldalignment.Analyzer` and intercepts the `SuggestedFix` it already
 produces. The pipeline, orchestrated by `app.Run`:
 
 1. **`loader.Load`** resolves CLI args via `golang.org/x/tools/go/packages`
-   (`./...`, import paths, dirs, and — via `normalizeArgs` — single `.go` files)
-   into `[]common.Target`. A `Target` is a loader-agnostic view of one typed
-   package (syntax, types, type info, sizes) — it hides `go/packages.Package`.
+   (`./...`, import paths, dirs, and — via `splitArgs` and `file=` queries —
+   single `.go` files) into `[]common.Target`. A `Target` is a loader-agnostic
+   view of one typed package (syntax, types, type info, sizes) — it hides
+   `go/packages.Package`. A package loaded only for file arguments carries them
+   in `Target.Files`, and `align`/`layout` skip structs outside them
+   (`structfilter.InRequestedFile`); a package another pattern names in full is
+   not scoped.
 2. **`align.Findings`** runs the analyzer over a `Target` (wiring an
    `analysis.Pass` and satisfying the `inspect` pass with `inspector.New`) and
    returns `[]common.Finding` — plain data (original + proposed struct text +
@@ -189,10 +193,15 @@ to swap it back for the internal package — it won't compile from this module.
   `STRUCTALIGN_SKIP_CACHE_PADDED`). `app.Run` wires these as defaults via
   `fs.Set` before calling `fs.Parse`.
   - **//nolint is respected by default (diff only).** `align.nolintIndex` maps
-  `StructType.Pos()` to the directive parsed from the type's doc comment
-  (`TypeSpec.Doc` / grouped `GenDecl.Doc`) **and** any comment on the type's
-  opening line (a trailing `type T struct { //nolint`, matched by line since the
-  AST doesn't attach it to `TypeSpec.Comment`). `buildFinding` drops a finding
+  every `StructType.Pos()` to the directive covering it. As in golangci-lint, a
+  directive in the doc/trailing comment of a `FuncDecl`, `GenDecl`, `TypeSpec`,
+  `ValueSpec` or `Field` covers every struct nested in that node (function-local
+  types and `var x struct{...}` included), **and** any comment on a struct's
+  opening line covers that struct (a trailing `type T struct { //nolint`,
+  matched by line since the AST doesn't attach it to `TypeSpec.Comment`).
+  `parseNolint` accepts only the machine-readable form (`directiveRE`:
+  `nolint[:a,b] [// reason]`), so doc-comment prose starting with "nolint" is
+  ignored. `buildFinding` drops a finding
   when `Options.RespectNolint` and the directive is bare `//nolint` or names a
   token in `Options.NolintLinters` (default `["fieldalignment"]`). `app` wires
   `-show-nolint` (→ `RespectNolint = !showNolint`) and `-nolint-linters`. Inspect
@@ -202,7 +211,9 @@ to swap it back for the internal package — it won't compile from this module.
   (e.g. `"[T]"`) lets `ui` render `type Name[T] struct {` for generics. Generic
   diffs use the type params' assumed sizes; inspect instantiates a generic with a
   representative type per parameter (`layout.representativeType`: constraint core
-  type, else `interface{}`) for sizing, but renders fields from the **origin**
+  type — following embedded constraint interfaces — else `interface{}`, also
+  when the core type mentions another type parameter) for sizing, but renders
+  fields from the **origin**
   struct so they stay source-faithful (`Value T`, not `Value any`). Each field
   carries `LayoutField.Assume` (e.g. `"T=any"`, or `"K=any, V=any"`), computed by
   walking the field's origin type for referenced type params (`layout.fieldAssume`
@@ -210,8 +221,10 @@ to swap it back for the internal package — it won't compile from this module.
   renders it as an aligned `-- assume …` marker, and `Layout.Note` carries the
   top-line disclaimer.
 - **Struct name labeling** depends on `structNameIndex` (in `align`) mapping
-  `StructType.Pos()` to the declared type name, because the analyzer reports at
-  that position. Anonymous structs have no name and are filtered out by any
+  `StructType.Pos()` to the declared type name and its `*types.TypeName` (from
+  `TypesInfo.Defs`, never a package-scope lookup by name, so a function-local
+  type can't pick up a package-level namesake's type params), because the
+  analyzer reports at that position. Anonymous structs have no name and are filtered out by any
   non-empty `-type` glob (`match.MatchAny`).
 - **Tag stripping** (`stripStructTags` in `align`, on by default; `-tags` preserves them) removes diff
   noise from gofmt re-aligning tags when columns shift; best-effort (falls back to

@@ -70,3 +70,34 @@ func TestParseNolintExplanation(t *testing.T) {
 		})
 	}
 }
+
+// Only a well-formed directive counts: "nolint", optionally followed by a
+// ":list" and/or a "// explanation". Anything else is prose.
+func TestParseNolintDirectiveShape(t *testing.T) {
+	cases := []struct {
+		text   string
+		bare   bool
+		tokens []string
+	}{
+		{"//nolint", true, nil},
+		{"// nolint", true, nil},
+		{"//nolint // reason", true, nil},
+		{"//nolint:a, b", false, []string{"a", "b"}},
+		{"// nolint directives are documented in README.", false, nil},
+		{"//nolint because reasons", false, nil},
+		{"//nolint:fieldalignment because reasons", false, nil},
+		{"//nolint:", false, nil},
+		{"/* nolint is great */", false, nil},
+	}
+	for _, c := range cases {
+		t.Run(c.text, func(t *testing.T) {
+			var info nolintInfo
+			parseNolint(c.text, &info)
+			assert.Equal(t, c.bare, info.bare, "bare")
+			assert.Len(t, info.tokens, len(c.tokens))
+			for _, tok := range c.tokens {
+				assert.Contains(t, info.tokens, tok)
+			}
+		})
+	}
+}
