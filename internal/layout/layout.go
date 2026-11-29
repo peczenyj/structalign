@@ -134,27 +134,38 @@ func resolveStruct(named *types.Named, typ types.Type) (st, display *types.Struc
 }
 
 // representativeType picks a concrete stand-in for a type parameter: its
-// constraint's single core type (e.g. int for `~int`), or interface{} when the
+// constraint's single core type (e.g. int for `~int`, also through embedded
+// constraint interfaces like `interface{ Ord }`), or interface{} when the
 // constraint has no single core type (e.g. `any`, `comparable`, unions).
 func representativeType(tp *types.TypeParam) types.Type {
-	anyType := types.Universe.Lookup("any").Type()
 	c, ok := tp.Constraint().Underlying().(*types.Interface)
-	if !ok || c.Empty() {
-		return anyType
-	}
-	// Best-effort core type: if it embeds exactly one type, use its underlying.
-	// This covers `T ~int`, `T int`, `T MyInt`.
-	if c.NumEmbeddeds() == 1 {
-		emb := c.EmbeddedType(0)
-		if u, ok := emb.Underlying().(*types.Union); ok {
-			if u.Len() == 1 {
-				return u.Term(0).Type().Underlying()
-			}
-		} else {
-			return emb.Underlying()
+	if ok && !c.Empty() {
+		if core := singleTypeTerm(c); core != nil {
+			return core
 		}
 	}
-	return anyType
+	return types.Universe.Lookup("any").Type()
+}
+
+// singleTypeTerm is a best-effort core type: when c embeds exactly one type it
+// returns that type's underlying type, unwrapping a one-term union (`~int`)
+// and following an embedded constraint interface (`interface{ Ord }`). It
+// covers `T ~int`, `T int`, `T MyInt` and `T Ord`; nil means no single type.
+func singleTypeTerm(c *types.Interface) types.Type {
+	if c.NumEmbeddeds() != 1 {
+		return nil
+	}
+	switch u := c.EmbeddedType(0).Underlying().(type) {
+	case *types.Union:
+		if u.Len() == 1 {
+			return u.Term(0).Type().Underlying()
+		}
+		return nil
+	case *types.Interface:
+		return singleTypeTerm(u)
+	default:
+		return u
+	}
 }
 
 // mentionsTypeParam reports whether typ references any of a generic type's n

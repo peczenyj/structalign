@@ -207,7 +207,9 @@ to swap it back for the internal package — it won't compile from this module.
   (e.g. `"[T]"`) lets `ui` render `type Name[T] struct {` for generics. Generic
   diffs use the type params' assumed sizes; inspect instantiates a generic with a
   representative type per parameter (`layout.representativeType`: constraint core
-  type, else `interface{}`) for sizing, but renders fields from the **origin**
+  type — following embedded constraint interfaces — else `interface{}`, also
+  when the core type mentions another type parameter) for sizing, but renders
+  fields from the **origin**
   struct so they stay source-faithful (`Value T`, not `Value any`). Each field
   carries `LayoutField.Assume` (e.g. `"T=any"`, or `"K=any, V=any"`), computed by
   walking the field's origin type for referenced type params (`layout.fieldAssume`
