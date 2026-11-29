@@ -77,6 +77,8 @@ sort_commits = "oldest"
 commit_preprocessors = [
     { pattern = '^chore\(deps\): bump golang.org/x/tools from 0\.45\.0 to 0\.53\.0 \(#115\)', replace = "fix(align): keep sizes and messages correct with the reworded fieldalignment diagnostic of golang.org/x/tools v0.53.0 (fixes -threshold, -sort, -summary and JSON sizes) (#115)" },
     { pattern = '^chore: require Go 1\.27; update direct deps and enumer \(#124\)', replace = "build!: require Go 1.27 to build and install; update dependencies (#124)" },
+    { pattern = '^fix: crashes and silently skipped structs \(generics, cgo, -tests, nolint\) \(#132\)', replace = "fix: don't panic on generic structs with pointer-only findings or, in -inspect, on constraints built from another type parameter; analyze structs in files that import \"C\"; report each struct once with -tests; honor //nolint:fieldalignment // reason (#132)" },
+    { pattern = '^fix: wrong output and ignored settings \(nolint scope, file args, inspect, config layers\) \(#142\)', replace = "fix: //nolint covers function-local, var and nested structs and ignores doc prose; a .go file argument reports only that file; -inspect follows embedded constraints, shows embedded fields as written and lists same-named types in source order; local types no longer borrow a same-named generic's type parameters; an invalid env/RC value keeps the lower layer's setting; -no-rc parses like any boolean flag (#142)" },
 ]
 commit_parsers = [
     # Drop merge commits so they never leak into the changelog.

@@ -47,14 +47,15 @@ type jsonLayout struct {
 }
 
 type jsonLayoutField struct {
-	Name    string `json:"name"`
-	Type    string `json:"type"`
-	Tag     string `json:"tag,omitempty"`
-	Assume  string `json:"assume,omitempty"`
-	Offset  int64  `json:"offset"`
-	Size    int64  `json:"size"`
-	Align   int64  `json:"align"`
-	Padding int64  `json:"padding"`
+	Name     string `json:"name"`
+	Type     string `json:"type"`
+	Tag      string `json:"tag,omitempty"`
+	Assume   string `json:"assume,omitempty"`
+	Embedded bool   `json:"embedded,omitempty"`
+	Offset   int64  `json:"offset"`
+	Size     int64  `json:"size"`
+	Align    int64  `json:"align"`
+	Padding  int64  `json:"padding"`
 }
 
 // RenderJSON emits a structured JSON document for findings or layouts. When
@@ -86,14 +87,15 @@ func (p *Printer) RenderJSON(version string, inspect bool, findings []common.Fin
 					tag = ""
 				}
 				doc.Layouts[i].Fields[j] = jsonLayoutField{
-					Name:    f.Name,
-					Type:    f.Type,
-					Tag:     tag,
-					Assume:  f.Assume,
-					Offset:  f.Offset,
-					Size:    f.Size,
-					Align:   f.Align,
-					Padding: f.Padding,
+					Name:     f.Name,
+					Type:     f.Type,
+					Tag:      tag,
+					Assume:   f.Assume,
+					Embedded: f.Embedded,
+					Offset:   f.Offset,
+					Size:     f.Size,
+					Align:    f.Align,
+					Padding:  f.Padding,
 				}
 			}
 		}

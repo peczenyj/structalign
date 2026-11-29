@@ -3,7 +3,7 @@
 package layout
 
 import (
-	"go/token"
+	"cmp"
 	"go/types"
 	"slices"
 	"strings"
@@ -20,60 +20,62 @@ type Inspector struct{}
 func New() *Inspector { return &Inspector{} }
 
 // Layouts returns the layout of each named struct in t controlled by opts
-// (nil patterns = all). A generic type has no concrete layout until it is
-// instantiated, so it is measured with each type parameter replaced by a
-// representative type (its constraint's core type, else interface{}) and the
-// returned Layout carries a Note disclaiming the approximation.
+// (nil patterns = all), ordered by name and then source position. A generic
+// type has no concrete layout until it is instantiated, so it is measured with
+// each type parameter replaced by a representative type (its constraint's core
+// type, else interface{}) and the returned Layout carries a Note disclaiming
+// the approximation.
 func (i *Inspector) Layouts(t common.Target, opts common.Options) []common.Layout {
-	if t.Types == nil || t.Sizes == nil {
+	if t.Types == nil || t.Sizes == nil || t.TypesInfo == nil {
 		return nil
 	}
 
 	var out []common.Layout
-	// discovery via types.Info: finds all named structs, including local ones
-	// inside function bodies, which t.Types.Scope() would miss.
-	names := i.discoverStructNames(t)
-
-	// To avoid duplicates (multiple Defs for the same type name in different
-	// scopes), we track what we've seen.
-	seen := make(map[token.Pos]bool)
-
-	for _, n := range names {
-		if len(opts.Patterns) > 0 && !match.MatchAny(opts.Patterns, n) {
-			continue
-		}
-		// Search for the TypeName in the Info.Defs map
-		for _, obj := range t.TypesInfo.Defs {
-			tn, ok := obj.(*types.TypeName)
-			if !ok || tn.Name() != n || seen[tn.Pos()] {
-				continue
-			}
-			if l, ok := i.buildLayout(t, n, tn, opts); ok {
-				out = append(out, l)
-				seen[tn.Pos()] = true
-			}
+	for _, tn := range structTypeNames(t, opts.Patterns) {
+		if l, ok := i.buildLayout(t, tn.Name(), tn, opts); ok {
+			out = append(out, l)
 		}
 	}
 	return out
 }
 
-func (i *Inspector) discoverStructNames(t common.Target) []string {
-	var names []string
-	for id, obj := range t.TypesInfo.Defs {
-		if tn, ok := obj.(*types.TypeName); ok {
-			if _, ok := tn.Type().Underlying().(*types.Struct); ok {
-				names = append(names, id.Name)
-			}
+// structTypeNames returns every named struct type declared in t that matches
+// patterns (nil = all), ordered by name and then by position, so types that
+// share a name (function-local types, or a local type shadowing a
+// package-level one) come out in source order on every run. It reads
+// types.Info.Defs rather than the package scope so local types inside
+// function bodies are found too.
+func structTypeNames(t common.Target, patterns []string) []*types.TypeName {
+	var tns []*types.TypeName
+	for _, obj := range t.TypesInfo.Defs {
+		tn, ok := obj.(*types.TypeName)
+		if !ok {
+			continue
 		}
+		if _, ok := tn.Type().Underlying().(*types.Struct); !ok {
+			continue
+		}
+		if len(patterns) > 0 && !match.MatchAny(patterns, tn.Name()) {
+			continue
+		}
+		tns = append(tns, tn)
 	}
-	slices.Sort(names)
-	return names
+	slices.SortFunc(tns, func(a, b *types.TypeName) int {
+		if c := strings.Compare(a.Name(), b.Name()); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.Pos(), b.Pos())
+	})
+	return tns
 }
 
 func (i *Inspector) buildLayout(t common.Target, n string, tn *types.TypeName, opts common.Options) (common.Layout, bool) {
 	named, _ := tn.Type().(*types.Named)
 	st, display, typeParams, note, assumed := resolveStruct(named, tn.Type())
 	if st == nil {
+		return common.Layout{}, false
+	}
+	if !structfilter.InRequestedFile(t, tn.Pos()) {
 		return common.Layout{}, false
 	}
 	if !opts.IncludeGenerated && structfilter.InGeneratedFile(t, tn.Pos()) {
@@ -109,6 +111,11 @@ func resolveStruct(named *types.Named, typ types.Type) (st, display *types.Struc
 	assumed = make([]string, tps.Len())
 	for i := range tps.Len() {
 		rep := representativeType(tps.At(i))
+		// A core type built from another type parameter (V ~[2]K) is no
+		// concrete stand-in: go/types cannot size it, so assume any instead.
+		if mentionsTypeParam(rep, tps.Len()) {
+			rep = types.Universe.Lookup("any").Type()
+		}
 		args[i] = rep
 		pnames[i] = tps.At(i).Obj().Name()
 		assumed[i] = tps.At(i).Obj().Name() + "=" + types.TypeString(rep, nil)
@@ -129,27 +136,46 @@ func resolveStruct(named *types.Named, typ types.Type) (st, display *types.Struc
 }
 
 // representativeType picks a concrete stand-in for a type parameter: its
-// constraint's single core type (e.g. int for `~int`), or interface{} when the
+// constraint's single core type (e.g. int for `~int`, also through embedded
+// constraint interfaces like `interface{ Ord }`), or interface{} when the
 // constraint has no single core type (e.g. `any`, `comparable`, unions).
 func representativeType(tp *types.TypeParam) types.Type {
-	anyType := types.Universe.Lookup("any").Type()
 	c, ok := tp.Constraint().Underlying().(*types.Interface)
-	if !ok || c.Empty() {
-		return anyType
-	}
-	// Best-effort core type: if it embeds exactly one type, use its underlying.
-	// This covers `T ~int`, `T int`, `T MyInt`.
-	if c.NumEmbeddeds() == 1 {
-		emb := c.EmbeddedType(0)
-		if u, ok := emb.Underlying().(*types.Union); ok {
-			if u.Len() == 1 {
-				return u.Term(0).Type().Underlying()
-			}
-		} else {
-			return emb.Underlying()
+	if ok && !c.Empty() {
+		if core := singleTypeTerm(c); core != nil {
+			return core
 		}
 	}
-	return anyType
+	return types.Universe.Lookup("any").Type()
+}
+
+// singleTypeTerm is a best-effort core type: when c embeds exactly one type it
+// returns that type's underlying type, unwrapping a one-term union (`~int`)
+// and following an embedded constraint interface (`interface{ Ord }`). It
+// covers `T ~int`, `T int`, `T MyInt` and `T Ord`; nil means no single type.
+func singleTypeTerm(c *types.Interface) types.Type {
+	if c.NumEmbeddeds() != 1 {
+		return nil
+	}
+	switch u := c.EmbeddedType(0).Underlying().(type) {
+	case *types.Union:
+		if u.Len() == 1 {
+			return u.Term(0).Type().Underlying()
+		}
+		return nil
+	case *types.Interface:
+		return singleTypeTerm(u)
+	default:
+		return u
+	}
+}
+
+// mentionsTypeParam reports whether typ references any of a generic type's n
+// type parameters.
+func mentionsTypeParam(typ types.Type, n int) bool {
+	used := make([]bool, n)
+	collectTypeParams(typ, used, make(map[types.Type]bool))
+	return slices.Contains(used, true)
 }
 
 // computeLayout sizes st (the instantiated struct) but renders field types and
@@ -172,13 +198,14 @@ func computeLayout(name string, st, display *types.Struct, assumed []string, s c
 		fsize := s.Sizeof(vars[i].Type())
 		dv := display.Field(i) // origin field: drives the rendered type + marker
 		lf := common.LayoutField{
-			Name:   vars[i].Name(),
-			Type:   types.TypeString(dv.Type(), qualifierForLayout(dv)),
-			Tag:    st.Tag(i),
-			Assume: fieldAssume(dv.Type(), assumed),
-			Offset: offsets[i],
-			Size:   fsize,
-			Align:  s.Alignof(vars[i].Type()),
+			Name:     vars[i].Name(),
+			Type:     types.TypeString(dv.Type(), qualifierForLayout(dv)),
+			Tag:      st.Tag(i),
+			Assume:   fieldAssume(dv.Type(), assumed),
+			Embedded: dv.Embedded(),
+			Offset:   offsets[i],
+			Size:     fsize,
+			Align:    s.Alignof(vars[i].Type()),
 		}
 		end := offsets[i] + fsize
 		next := total

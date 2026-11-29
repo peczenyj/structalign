@@ -43,3 +43,61 @@ func TestParseNolintBlockComment(t *testing.T) {
 		})
 	}
 }
+
+// The canonical golangci-lint form carries an explanation after the linter
+// list ("//nolint:fieldalignment // reason"); the explanation must not leak
+// into the last token.
+func TestParseNolintExplanation(t *testing.T) {
+	cases := []struct {
+		name   string
+		text   string
+		tokens []string
+	}{
+		{"single token", "//nolint:fieldalignment // padding kept on purpose", []string{"fieldalignment"}},
+		{"several tokens", "//nolint:govet,fieldalignment // why", []string{"govet", "fieldalignment"}},
+		{"no space before explanation", "//nolint:fieldalignment//why", []string{"fieldalignment"}},
+		{"block comment", "/* nolint:fieldalignment // why */", []string{"fieldalignment"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			var info nolintInfo
+			parseNolint(c.text, &info)
+			assert.False(t, info.bare)
+			assert.Len(t, info.tokens, len(c.tokens))
+			for _, tok := range c.tokens {
+				assert.Contains(t, info.tokens, tok)
+			}
+		})
+	}
+}
+
+// Only a well-formed directive counts: "nolint", optionally followed by a
+// ":list" and/or a "// explanation". Anything else is prose.
+func TestParseNolintDirectiveShape(t *testing.T) {
+	cases := []struct {
+		text   string
+		bare   bool
+		tokens []string
+	}{
+		{"//nolint", true, nil},
+		{"// nolint", true, nil},
+		{"//nolint // reason", true, nil},
+		{"//nolint:a, b", false, []string{"a", "b"}},
+		{"// nolint directives are documented in README.", false, nil},
+		{"//nolint because reasons", false, nil},
+		{"//nolint:fieldalignment because reasons", false, nil},
+		{"//nolint:", false, nil},
+		{"/* nolint is great */", false, nil},
+	}
+	for _, c := range cases {
+		t.Run(c.text, func(t *testing.T) {
+			var info nolintInfo
+			parseNolint(c.text, &info)
+			assert.Equal(t, c.bare, info.bare, "bare")
+			assert.Len(t, info.tokens, len(c.tokens))
+			for _, tok := range c.tokens {
+				assert.Contains(t, info.tokens, tok)
+			}
+		})
+	}
+}

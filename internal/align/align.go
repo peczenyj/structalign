@@ -55,7 +55,7 @@ func (a *Aligner) Findings(t common.Target, opts common.Options) ([]common.Findi
 	if len(t.Syntax) == 0 {
 		return nil, nil
 	}
-	names := structNameIndex(t.Syntax)
+	names := structNameIndex(t.Syntax, t.TypesInfo)
 	structs := structTypeIndex(t.Syntax, t.TypesInfo)
 	nolints := nolintIndex(t.Syntax, t.Fset)
 	insp := inspector.New(t.Syntax)
@@ -93,7 +93,7 @@ func (a *Aligner) Findings(t common.Target, opts common.Options) ([]common.Findi
 // buildFinding converts one analyzer diagnostic into a Finding, applying tag
 // stripping and all active filters. Returns nil when the finding should be
 // suppressed.
-func buildFinding(t common.Target, d analysis.Diagnostic, names map[token.Pos]string, structs map[token.Pos]*types.Struct, nolints map[token.Pos]nolintInfo, opts common.Options) *common.Finding {
+func buildFinding(t common.Target, d analysis.Diagnostic, names map[token.Pos]structName, structs map[token.Pos]*types.Struct, nolints map[token.Pos]nolintInfo, opts common.Options) *common.Finding {
 	f := common.Finding{Package: t.PkgPath, Fset: t.Fset, Pos: d.Pos}
 	var actual, optimal int64
 	var pointerOnly bool
@@ -116,16 +116,20 @@ func buildFinding(t common.Target, d analysis.Diagnostic, names map[token.Pos]st
 		}
 	}
 	f.OldSize, f.NewSize = findingSizes(t, structs[f.Pos], actual, optimal, pointerOnly)
-	f.Name = names[f.Pos]
-	f.TypeParams = typeParamNames(t, f.Name)
+	name := names[f.Pos]
+	f.Name = name.name
+	f.TypeParams = typeParamNames(name.obj)
 
 	if len(opts.Patterns) > 0 && !match.MatchAny(opts.Patterns, f.Name) {
+		return nil
+	}
+	if !structfilter.InRequestedFile(t, f.Pos) {
 		return nil
 	}
 	if !opts.IncludeGenerated && structfilter.InGeneratedFile(t, f.Pos) {
 		return nil
 	}
-	if opts.SkipCachePadded && isCachePadded(t, f.Pos, f.Name, structs) {
+	if opts.SkipCachePadded && isCachePadded(f.Pos, name.obj, structs) {
 		return nil
 	}
 	if opts.RespectNolint {
@@ -139,48 +143,63 @@ func buildFinding(t common.Target, d analysis.Diagnostic, names map[token.Pos]st
 // findingSizes returns the old and new struct sizes for a diagnostic whose
 // normalized integers are actual and optimal. For a pointer-only finding they
 // are pointer-byte counts: moving pointers earlier helps the GC but leaves the
-// struct's size unchanged, so both sizes are the struct's actual size (or 0
-// when st is unknown) and nothing counts as saved.
+// struct's size unchanged, so both sizes are the struct's actual size and
+// nothing counts as saved. The size is unknown (0) when st is unknown or its
+// size depends on a type parameter, which go/types cannot size.
 func findingSizes(t common.Target, st *types.Struct, actual, optimal int64, pointerOnly bool) (oldSize, newSize int64) {
 	if !pointerOnly {
 		return actual, optimal
 	}
-	if st == nil {
+	if st == nil || sizeDependsOnTypeParam(st) {
 		return 0, 0
 	}
 	size := t.Sizes.Sizeof(st)
 	return size, size
 }
 
-// isCachePadded reports whether the struct at pos (or the named type name)
-// contains a cpu.CacheLinePad field.
-func isCachePadded(t common.Target, pos token.Pos, name string, structs map[token.Pos]*types.Struct) bool {
+// sizeDependsOnTypeParam reports whether typ's size depends on a type
+// parameter: a type parameter itself, or an array, struct or generic
+// instantiation that holds one by value. Pointers, slices, maps, channels,
+// functions and interfaces have a fixed size, so they are not followed, which
+// also keeps recursive generic types (a *List[T] field) from looping.
+func sizeDependsOnTypeParam(typ types.Type) bool {
+	switch t := types.Unalias(typ).(type) {
+	case *types.TypeParam:
+		return true
+	case *types.Array:
+		return sizeDependsOnTypeParam(t.Elem())
+	case *types.Struct:
+		for i := range t.NumFields() {
+			if sizeDependsOnTypeParam(t.Field(i).Type()) {
+				return true
+			}
+		}
+	case *types.Named:
+		// A generic instantiation's underlying struct has its type arguments
+		// substituted, so it is sized by what it holds; a plain named type
+		// cannot mention a type parameter.
+		return t.TypeArgs().Len() > 0 && sizeDependsOnTypeParam(t.Underlying())
+	}
+	return false
+}
+
+// isCachePadded reports whether the struct at pos (or, failing that, the type
+// tn declares) contains a cpu.CacheLinePad field.
+func isCachePadded(pos token.Pos, tn *types.TypeName, structs map[token.Pos]*types.Struct) bool {
 	if st, ok := structs[pos]; ok {
 		return structfilter.HasCacheLinePad(st)
 	}
-	if name == "" {
-		return false
-	}
-	obj := t.Types.Scope().Lookup(name)
-	if obj == nil {
-		return false
-	}
-	tn, ok := obj.(*types.TypeName)
-	if !ok {
+	if tn == nil {
 		return false
 	}
 	st, ok := tn.Type().Underlying().(*types.Struct)
 	return ok && structfilter.HasCacheLinePad(st)
 }
 
-// typeParamNames returns the bracketed type-parameter names of the named type,
-// e.g. "[T]" or "[K, V]"; empty for a non-generic or anonymous type.
-func typeParamNames(t common.Target, name string) string {
-	if name == "" {
-		return ""
-	}
-	tn, ok := t.Types.Scope().Lookup(name).(*types.TypeName)
-	if !ok {
+// typeParamNames returns the bracketed type-parameter names of the type tn
+// declares, e.g. "[T]" or "[K, V]"; empty for a non-generic or anonymous type.
+func typeParamNames(tn *types.TypeName) string {
+	if tn == nil {
 		return ""
 	}
 	typ := types.Unalias(tn.Type())
@@ -227,14 +246,24 @@ func normalizeMessage(msg string) (canonical string, actual, optimal int64, poin
 	return msg, 0, 0, false
 }
 
+// structName is the declared name of a named struct type and the TypeName
+// object it declares (nil when type information is missing).
+type structName struct {
+	obj  *types.TypeName
+	name string
+}
+
 // structNameIndex maps the position of each named struct type's StructType node
-// to its declared name, for both `type Foo struct{...}` and grouped
-// `type ( Foo struct{...}; Bar struct{...} )` declarations. The fieldalignment
-// analyzer reports diagnostics at StructType.Pos(), so this lets us label and
-// filter findings by type name. Anonymous structs and struct literals are not
-// indexed (they have no name).
-func structNameIndex(files []*ast.File) map[token.Pos]string {
-	index := make(map[token.Pos]string)
+// to its declaration, for both `type Foo struct{...}` and grouped
+// `type ( Foo struct{...}; Bar struct{...} )` declarations, at package level or
+// inside a function. The fieldalignment analyzer reports diagnostics at
+// StructType.Pos(), so this lets us label and filter findings by type name.
+// The TypeName comes from the declaring identifier rather than a scope lookup,
+// so a function-local type is never confused with a package-level one of the
+// same name. Anonymous structs and struct literals are not indexed (they have
+// no name).
+func structNameIndex(files []*ast.File, info *types.Info) map[token.Pos]structName {
+	index := make(map[token.Pos]structName)
 	for _, f := range files {
 		ast.Inspect(f, func(n ast.Node) bool {
 			ts, ok := n.(*ast.TypeSpec)
@@ -242,7 +271,11 @@ func structNameIndex(files []*ast.File) map[token.Pos]string {
 				return true
 			}
 			if st, ok := ts.Type.(*ast.StructType); ok {
-				index[st.Pos()] = ts.Name.Name
+				sn := structName{name: ts.Name.Name}
+				if info != nil {
+					sn.obj, _ = info.Defs[ts.Name].(*types.TypeName)
+				}
+				index[st.Pos()] = sn
 			}
 			return true
 		})
