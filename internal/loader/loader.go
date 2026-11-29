@@ -26,7 +26,8 @@ func (l *Loader) Load(patterns ...string) ([]common.Target, error) {
 	cfg := &packages.Config{
 		Mode: packages.NeedName | packages.NeedFiles | packages.NeedCompiledGoFiles |
 			packages.NeedImports | packages.NeedDeps | packages.NeedTypes |
-			packages.NeedTypesSizes | packages.NeedSyntax | packages.NeedTypesInfo,
+			packages.NeedTypesSizes | packages.NeedSyntax | packages.NeedTypesInfo |
+			packages.NeedForTest,
 		Fset:  token.NewFileSet(),
 		Tests: l.tests,
 	}
@@ -34,6 +35,7 @@ func (l *Loader) Load(patterns ...string) ([]common.Target, error) {
 	if err != nil {
 		return nil, err
 	}
+	pkgs = dedupe(pkgs)
 	out := make([]common.Target, 0, len(pkgs))
 	for _, p := range pkgs {
 		t := common.Target{
@@ -52,6 +54,30 @@ func (l *Loader) Load(patterns ...string) ([]common.Target, error) {
 		out = append(out, t)
 	}
 	return out, nil
+}
+
+// dedupe drops packages that would make the same structs be analyzed twice: a
+// package reached by more than one pattern (same ID), and a package whose
+// in-package test variant ("p [p.test]", loaded with Tests) is also present,
+// since that variant holds every one of the package's own files as well as its
+// _test.go files.
+func dedupe(pkgs []*packages.Package) []*packages.Package {
+	tested := make(map[string]bool)
+	for _, p := range pkgs {
+		if p.ForTest != "" && p.ForTest == p.PkgPath {
+			tested[p.PkgPath] = true
+		}
+	}
+	seen := make(map[string]bool, len(pkgs))
+	out := pkgs[:0]
+	for _, p := range pkgs {
+		if seen[p.ID] || (p.ForTest == "" && tested[p.PkgPath]) {
+			continue
+		}
+		seen[p.ID] = true
+		out = append(out, p)
+	}
+	return out
 }
 
 // normalizeArgs rewrites a bare path to an existing .go file into the "file="

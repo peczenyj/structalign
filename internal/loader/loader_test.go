@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/peczenyj/structalign/internal/loader"
+	"github.com/peczenyj/structalign/pkg/common"
 )
 
 func TestLoadSingleFile(t *testing.T) {
@@ -87,4 +88,55 @@ func TestLoadTestsFlag(t *testing.T) {
 			assert.Nil(t, tgt.Types.Scope().Lookup("InTest"), "InTest should not be visible when tests=false")
 		}
 	}
+}
+
+// writeModule creates a throwaway module in a temp dir, chdirs into it and
+// writes the given files (name -> source).
+func writeModule(t *testing.T, files map[string]string) string {
+	t.Helper()
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module example.com/sample\n\ngo 1.27\n"), 0o644))
+	for name, src := range files {
+		require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(src), 0o644))
+	}
+	t.Chdir(dir)
+	return dir
+}
+
+// countDefs returns how many loaded targets define the named type.
+func countDefs(targets []common.Target, name string) int {
+	n := 0
+	for _, tgt := range targets {
+		if tgt.Types != nil && tgt.Types.Scope().Lookup(name) != nil {
+			n++
+		}
+	}
+	return n
+}
+
+// With tests on, go/packages returns both the package and its test variant
+// ("p [p.test]"), which share a PkgPath and every non-test file. Only the test
+// variant may survive, or each struct is reported twice.
+func TestLoadTestsDeduplicatesTestVariant(t *testing.T) {
+	writeModule(t, map[string]string{
+		"types.go":      "package sample\n\ntype Mixed struct {\n\tA bool\n\tB int64\n\tC bool\n}\n",
+		"types_test.go": "package sample\n\ntype InTest struct {\n\tX bool\n\tY int64\n\tZ bool\n}\n",
+	})
+
+	targets, err := loader.New(true).Load("./...")
+	require.NoError(t, err)
+	assert.Equal(t, 1, countDefs(targets, "Mixed"), "non-test struct must be loaded once")
+	assert.Equal(t, 1, countDefs(targets, "InTest"), "test struct must be loaded once")
+}
+
+// A package named by more than one pattern (a directory and a file in it) must
+// be loaded once.
+func TestLoadDeduplicatesOverlappingPatterns(t *testing.T) {
+	writeModule(t, map[string]string{
+		"types.go": "package sample\n\ntype Mixed struct {\n\tA bool\n\tB int64\n\tC bool\n}\n",
+	})
+
+	targets, err := loader.New(false).Load(".", "types.go")
+	require.NoError(t, err)
+	assert.Equal(t, 1, countDefs(targets, "Mixed"))
 }

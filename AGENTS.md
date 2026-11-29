@@ -180,7 +180,9 @@ to swap it back for the internal package — it won't compile from this module.
   does not count; `HasCacheLinePad` checks for a
   `golang.org/x/sys/cpu.CacheLinePad` field, skipped via `-skip-cache-padded`). **Generated files are skipped by
   default** (`-generated` opts in); `_test.go` is loaded only with `-tests`
-  (`loader.New(tests)`); `-exclude` drops packages by import-path regexp in `app`.
+  (`loader.New(tests)`, which keeps only the `p [p.test]` variant of a tested
+  package so its structs are not analyzed twice); `-exclude` drops packages by
+  import-path regexp in `app`.
   Add a new scan knob to `Options`, not as another positional arg.
   - **Config discovery lives in `internal/config`.** It handles `.structalignrc`
   parsing and env-name derivation (`-skip-cache-padded` →
