@@ -179,7 +179,7 @@ func (a *App) Run(args []string) int {
 			if fs.Lookup(k) == nil {
 				continue
 			}
-			if err := fs.Set(k, v); err != nil {
+			if err := setLayer(fs, k, v); err != nil {
 				fmt.Fprintf(a.Stderr, "structalign: config: %s: %v\n", k, err)
 			}
 		}
@@ -188,7 +188,7 @@ func (a *App) Run(args []string) int {
 	// Apply environment variables.
 	fs.VisitAll(func(f *flag.Flag) {
 		if val := os.Getenv(config.EnvName(f.Name)); val != "" {
-			if err := fs.Set(f.Name, val); err != nil {
+			if err := setLayer(fs, f.Name, val); err != nil {
 				fmt.Fprintf(a.Stderr, "structalign: env: %s: %v\n", f.Name, err)
 			}
 		}
@@ -342,6 +342,24 @@ func (a *App) Run(args []string) int {
 		return 1
 	}
 	return 0
+}
+
+// setLayer applies one configuration layer's value (RC file or environment) to
+// the named flag. On an invalid value it restores the flag's previous value,
+// because the flag.Value implementations (the standard ones and enumer's)
+// assign before they report the error, which would otherwise reset a valid
+// lower-layer value to the zero value.
+func setLayer(fs *flag.FlagSet, name, value string) error {
+	f := fs.Lookup(name)
+	if f == nil {
+		return fs.Set(name, value) // reports "no such flag"
+	}
+	prev := f.Value.String()
+	if err := fs.Set(name, value); err != nil {
+		_ = f.Value.Set(prev) // prev came from String, so it parses back
+		return err
+	}
+	return nil
 }
 
 func cmp[T ~int | ~int64](a, b T) int {
