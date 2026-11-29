@@ -100,7 +100,8 @@ func mergeNolint(dst *nolintInfo, src nolintInfo) {
 
 // parseNolint reads one "//nolint" or "//nolint:a,b,c" comment into info.
 // "//nolint" (alone or followed by space) is bare; "//nolint:list" adds named
-// tokens. A comment like "//nolintfoo" is not a directive.
+// tokens, ignoring a trailing "// explanation". A comment like "//nolintfoo" is
+// not a directive.
 func parseNolint(text string, info *nolintInfo) {
 	text = strings.TrimSpace(text)
 	switch {
@@ -129,8 +130,11 @@ func parseNolint(text string, info *nolintInfo) {
 	case rest == "" || strings.HasPrefix(rest, " "):
 		info.bare = true
 	case strings.HasPrefix(rest, ":"):
+		// golangci-lint's canonical form puts an explanation after the list
+		// ("//nolint:fieldalignment // reason"); it is not part of any token.
+		list, _, _ := strings.Cut(rest[1:], "//")
 		// SplitCSV-style iteration over comma-separated tokens.
-		for tok := range strings.SplitSeq(rest[1:], ",") {
+		for tok := range strings.SplitSeq(list, ",") {
 			if tok = strings.TrimSpace(tok); tok != "" {
 				if info.tokens == nil {
 					info.tokens = make(map[string]struct{})

@@ -139,17 +139,44 @@ func buildFinding(t common.Target, d analysis.Diagnostic, names map[token.Pos]st
 // findingSizes returns the old and new struct sizes for a diagnostic whose
 // normalized integers are actual and optimal. For a pointer-only finding they
 // are pointer-byte counts: moving pointers earlier helps the GC but leaves the
-// struct's size unchanged, so both sizes are the struct's actual size (or 0
-// when st is unknown) and nothing counts as saved.
+// struct's size unchanged, so both sizes are the struct's actual size and
+// nothing counts as saved. The size is unknown (0) when st is unknown or its
+// size depends on a type parameter, which go/types cannot size.
 func findingSizes(t common.Target, st *types.Struct, actual, optimal int64, pointerOnly bool) (oldSize, newSize int64) {
 	if !pointerOnly {
 		return actual, optimal
 	}
-	if st == nil {
+	if st == nil || sizeDependsOnTypeParam(st) {
 		return 0, 0
 	}
 	size := t.Sizes.Sizeof(st)
 	return size, size
+}
+
+// sizeDependsOnTypeParam reports whether typ's size depends on a type
+// parameter: a type parameter itself, or an array, struct or generic
+// instantiation that holds one by value. Pointers, slices, maps, channels,
+// functions and interfaces have a fixed size, so they are not followed, which
+// also keeps recursive generic types (a *List[T] field) from looping.
+func sizeDependsOnTypeParam(typ types.Type) bool {
+	switch t := types.Unalias(typ).(type) {
+	case *types.TypeParam:
+		return true
+	case *types.Array:
+		return sizeDependsOnTypeParam(t.Elem())
+	case *types.Struct:
+		for i := range t.NumFields() {
+			if sizeDependsOnTypeParam(t.Field(i).Type()) {
+				return true
+			}
+		}
+	case *types.Named:
+		// A generic instantiation's underlying struct has its type arguments
+		// substituted, so it is sized by what it holds; a plain named type
+		// cannot mention a type parameter.
+		return t.TypeArgs().Len() > 0 && sizeDependsOnTypeParam(t.Underlying())
+	}
+	return false
 }
 
 // isCachePadded reports whether the struct at pos (or the named type name)
