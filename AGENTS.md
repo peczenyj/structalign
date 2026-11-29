@@ -189,10 +189,15 @@ to swap it back for the internal package — it won't compile from this module.
   `STRUCTALIGN_SKIP_CACHE_PADDED`). `app.Run` wires these as defaults via
   `fs.Set` before calling `fs.Parse`.
   - **//nolint is respected by default (diff only).** `align.nolintIndex` maps
-  `StructType.Pos()` to the directive parsed from the type's doc comment
-  (`TypeSpec.Doc` / grouped `GenDecl.Doc`) **and** any comment on the type's
-  opening line (a trailing `type T struct { //nolint`, matched by line since the
-  AST doesn't attach it to `TypeSpec.Comment`). `buildFinding` drops a finding
+  every `StructType.Pos()` to the directive covering it. As in golangci-lint, a
+  directive in the doc/trailing comment of a `FuncDecl`, `GenDecl`, `TypeSpec`,
+  `ValueSpec` or `Field` covers every struct nested in that node (function-local
+  types and `var x struct{...}` included), **and** any comment on a struct's
+  opening line covers that struct (a trailing `type T struct { //nolint`,
+  matched by line since the AST doesn't attach it to `TypeSpec.Comment`).
+  `parseNolint` accepts only the machine-readable form (`directiveRE`:
+  `nolint[:a,b] [// reason]`), so doc-comment prose starting with "nolint" is
+  ignored. `buildFinding` drops a finding
   when `Options.RespectNolint` and the directive is bare `//nolint` or names a
   token in `Options.NolintLinters` (default `["fieldalignment"]`). `app` wires
   `-show-nolint` (→ `RespectNolint = !showNolint`) and `-nolint-linters`. Inspect

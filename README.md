@@ -437,8 +437,14 @@ structalign -skip-cache-padded ./...         # skip structs guarded by cpu.Cache
   [`cpu.CacheLinePad`](https://pkg.go.dev/golang.org/x/sys/cpu#CacheLinePad) field
   alone, since reordering would move the pad and defeat its false-sharing guard.
 - **`//nolint` directives are respected by default** (diff mode): a struct whose
-  type declaration carries a recognized `//nolint` — `//nolint:fieldalignment` or
-  a bare `//nolint` — is suppressed, matching golangci-lint. `-nolint-linters`
+  declaration carries a recognized `//nolint` — `//nolint:fieldalignment` or
+  a bare `//nolint`, optionally followed by a `// reason` — is suppressed,
+  matching golangci-lint. Like golangci-lint, a directive covers the whole
+  declaration it annotates: a type or `var` (package-level or inside a
+  function), a struct field, or a function, including any struct nested inside
+  it; a directive on a struct's opening line covers that struct. Only the
+  machine-readable form counts, so prose such as `// nolint directives are …`
+  in a doc comment is not a directive. `-nolint-linters`
   customizes which named tokens count (default `fieldalignment`; e.g.
   `-nolint-linters=fieldalignment,betteralign`); a bare `//nolint` always counts.
   `-show-nolint` reveals suppressed structs (audit mode). Inspect mode ignores
