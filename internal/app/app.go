@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"runtime/debug"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/peczenyj/structalign/internal/align"
@@ -382,10 +383,13 @@ var eggRE = regexp.MustCompile(`^--?([^=]+)(?:=(.*))?$`)
 // slice. The egg flags are stripped; -no-rc is left in place so fs.Parse can
 // also bind it to opt.noRC. Stops at the first "--" separator.
 //
+// Values are read as flag.Parse reads booleans (strconv.ParseBool), and an
+// explicit -no-rc on the command line, true or false, overrides
+// STRUCTALIGN_NO_RC, keeping the CLI > env precedence.
+//
 //nolint:gocyclo // parsing early flags and easter eggs naturally involves high branching
 func (a *App) scanEarlyFlags(args []string) (theme string, noRC bool, filtered []string) {
-	noRCEnv := os.Getenv("STRUCTALIGN_NO_RC")
-	noRC = noRCEnv == "true" || noRCEnv == "1"
+	noRC, _ = strconv.ParseBool(os.Getenv("STRUCTALIGN_NO_RC"))
 	filtered = make([]string, 0, len(args))
 	afterDD := false
 	for _, arg := range args {
@@ -396,16 +400,17 @@ func (a *App) scanEarlyFlags(args []string) (theme string, noRC bool, filtered [
 		}
 
 		if m := eggRE.FindStringSubmatch(arg); m != nil {
-			name, val := m[1], m[2]
+			name := m[1]
+			on, set := boolArg(arg, m[2])
 			if name == "no-rc" {
-				if !strings.Contains(arg, "=") || val == "true" || val == "1" {
-					noRC = true
+				if set {
+					noRC = on
 				}
 				filtered = append(filtered, arg)
 				continue
 			}
 			if name == "cga" || name == "green" || name == "amber" {
-				if !strings.Contains(arg, "=") || val == "true" || val == "1" {
+				if on {
 					theme = name
 				}
 				continue
@@ -414,6 +419,17 @@ func (a *App) scanEarlyFlags(args []string) (theme string, noRC bool, filtered [
 		filtered = append(filtered, arg)
 	}
 	return theme, noRC, filtered
+}
+
+// boolArg reads a boolean flag argument the way flag.Parse does: a bare
+// "-name" is true, and "-name=value" takes strconv.ParseBool(value). set is
+// false when the value does not parse (fs.Parse then reports the error).
+func boolArg(arg, value string) (on, set bool) {
+	if !strings.Contains(arg, "=") {
+		return true, true
+	}
+	on, err := strconv.ParseBool(value)
+	return on, err == nil
 }
 
 // stdoutFile returns the *os.File behind w for terminal queries, or nil when
