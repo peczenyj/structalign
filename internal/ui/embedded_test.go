@@ -26,6 +26,8 @@ func embeddedLayout() common.Layout {
 }
 
 func TestRenderLayoutEmbeddedFields(t *testing.T) {
+	t.Parallel()
+
 	var buf bytes.Buffer
 
 	p := &ui.Printer{Out: &buf}
@@ -40,6 +42,8 @@ func TestRenderLayoutEmbeddedFields(t *testing.T) {
 }
 
 func TestRenderJSONEmbeddedFields(t *testing.T) {
+	t.Parallel()
+
 	var buf bytes.Buffer
 
 	p := &ui.Printer{Out: &buf}

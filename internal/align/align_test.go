@@ -31,6 +31,7 @@ type Good struct {
 }
 `
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsReportsSuboptimalStruct(t *testing.T) {
 	tgt := testutil.Target(t, mixedSrc)
 	findings, err := align.New().Findings(tgt, common.Options{Patterns: []string{"Mixed"}})
@@ -41,6 +42,7 @@ func TestFindingsReportsSuboptimalStruct(t *testing.T) {
 	assert.NotEmpty(t, findings[0].Proposed)
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsSkipsOptimalStruct(t *testing.T) {
 	tgt := testutil.Target(t, mixedSrc)
 	findings, err := align.New().Findings(tgt, common.Options{Patterns: []string{"Good"}})
@@ -48,6 +50,7 @@ func TestFindingsSkipsOptimalStruct(t *testing.T) {
 	assert.Empty(t, findings)
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsPopulatesSizes(t *testing.T) {
 	tgt := testutil.Target(t, mixedSrc)
 	findings, err := align.New().Findings(tgt, common.Options{Patterns: []string{"Mixed"}})
@@ -65,6 +68,7 @@ type PtrLate struct {
 }
 `
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsPointerOnlyReportsNoSavings(t *testing.T) {
 	tgt := testutil.Target(t, pointerOnlySrc)
 	findings, err := align.New().Findings(tgt, common.Options{})
@@ -97,6 +101,7 @@ type Commented struct {
 }
 `
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsStripsCommentsFromBothSides(t *testing.T) {
 	tgt := testutil.Target(t, commentedSrc)
 	findings, err := align.New().Findings(tgt, common.Options{Patterns: []string{"Commented"}})
@@ -111,6 +116,7 @@ func TestFindingsStripsCommentsFromBothSides(t *testing.T) {
 	}
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsKeepTagsStillStripsComments(t *testing.T) {
 	tgt := testutil.Target(t, commentedSrc)
 	findings, err := align.New().Findings(tgt, common.Options{Patterns: []string{"Commented"}, KeepTags: true})
@@ -126,6 +132,7 @@ func TestFindingsKeepTagsStillStripsComments(t *testing.T) {
 	}
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsSkipsGenerated(t *testing.T) {
 	tgt := testutil.Target(t, generatedSrc)
 
@@ -207,6 +214,8 @@ type WithPad struct {
 `
 
 func TestFindingsSkipsCachePadded(t *testing.T) {
+	t.Parallel()
+
 	root := moduleRoot(t)
 
 	// Create a temp directory that is part of the module (no separate go.mod).
@@ -267,6 +276,8 @@ type WithPad struct {
 }
 
 func TestFindingsSkipsAnonymousCachePadded(t *testing.T) {
+	t.Parallel()
+
 	root := moduleRoot(t)
 
 	testPkgDir := filepath.Join(root, "internal", "align", "_anoncachepadtest")

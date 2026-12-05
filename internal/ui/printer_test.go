@@ -50,6 +50,7 @@ type Tagged struct {
 }
 `
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestRenderUnified(t *testing.T) {
 	tgt := testutil.Target(t, sampleSrc)
 	findings, err := align.New().Findings(tgt, common.Options{Patterns: []string{"Mixed"}})
@@ -69,6 +70,7 @@ func TestRenderUnified(t *testing.T) {
 		"header must report absolute bytes saved plus the percentage")
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestGoldenRendering(t *testing.T) {
 	tgt := testutil.Target(t, sampleSrc)
 	al := align.New()

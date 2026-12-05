@@ -11,6 +11,7 @@ import (
 // These reuse sortApp / sortSrc from sort_test.go, where Small saves 8 bytes
 // (24->16) and Big saves 16 (40->24).
 
+//nolint:paralleltest // sortApp: testutil.Target calls t.Chdir
 func TestRunThresholdFiltersSmallSavings(t *testing.T) {
 	var out, errb bytes.Buffer
 
@@ -24,6 +25,7 @@ func TestRunThresholdFiltersSmallSavings(t *testing.T) {
 	assert.NotContains(t, s, "Small")
 }
 
+//nolint:paralleltest // sortApp: testutil.Target calls t.Chdir
 func TestRunThresholdZeroShowsAll(t *testing.T) {
 	var out, errb bytes.Buffer
 
@@ -34,6 +36,7 @@ func TestRunThresholdZeroShowsAll(t *testing.T) {
 	assert.Contains(t, s, "Small")
 }
 
+//nolint:paralleltest // sortApp: testutil.Target calls t.Chdir
 func TestRunThresholdNegativeIsZero(t *testing.T) {
 	var out, errb bytes.Buffer
 
@@ -43,6 +46,7 @@ func TestRunThresholdNegativeIsZero(t *testing.T) {
 	assert.Contains(t, out.String(), "Small", "a negative threshold behaves like 0 (no filtering)")
 }
 
+//nolint:paralleltest // sortApp: testutil.Target calls t.Chdir
 func TestRunThresholdExitsZeroWhenAllFiltered(t *testing.T) {
 	var out, errb bytes.Buffer
 
@@ -52,6 +56,7 @@ func TestRunThresholdExitsZeroWhenAllFiltered(t *testing.T) {
 	assert.Empty(t, strings.TrimSpace(out.String()))
 }
 
+//nolint:paralleltest // sortApp: testutil.Target calls t.Chdir
 func TestRunThresholdSummaryReflectsFiltered(t *testing.T) {
 	var out, errb bytes.Buffer
 

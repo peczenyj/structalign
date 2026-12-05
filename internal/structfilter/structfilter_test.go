@@ -31,11 +31,15 @@ func makeCachePadStruct(t *testing.T) *types.Struct {
 }
 
 func TestHasCacheLinePad_WithPad(t *testing.T) {
+	t.Parallel()
+
 	st := makeCachePadStruct(t)
 	assert.True(t, structfilter.HasCacheLinePad(st), "struct with CacheLinePad field should be detected")
 }
 
 func TestHasCacheLinePad_WithoutPad(t *testing.T) {
+	t.Parallel()
+
 	// Plain struct with only primitive fields.
 	field := types.NewField(token.NoPos, nil, "A", types.Typ[types.Int64], false)
 	st := types.NewStruct([]*types.Var{field}, nil)
@@ -43,6 +47,8 @@ func TestHasCacheLinePad_WithoutPad(t *testing.T) {
 }
 
 func TestHasCacheLinePad_WrongPkgPath(t *testing.T) {
+	t.Parallel()
+
 	// Named type named "CacheLinePad" but from the wrong package path.
 	wrongPkg := types.NewPackage("some/other/pkg", "pkg")
 	underlying := types.NewStruct(nil, nil)
@@ -72,6 +78,7 @@ type Foo struct {
 }
 `
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestInGeneratedFile_Generated(t *testing.T) {
 	tgt := testutil.Target(t, generatedSrc)
 	require.Len(t, tgt.Syntax, 1)
@@ -83,6 +90,7 @@ func TestInGeneratedFile_Generated(t *testing.T) {
 	assert.True(t, structfilter.InGeneratedFile(tgt, pos), "Foo in generated file should return true")
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestInGeneratedFile_NotGenerated(t *testing.T) {
 	tgt := testutil.Target(t, plainSrc)
 	require.Len(t, tgt.Syntax, 1)
@@ -95,6 +103,8 @@ func TestInGeneratedFile_NotGenerated(t *testing.T) {
 }
 
 func TestHasCacheLinePad_WithAliasedPad(t *testing.T) {
+	t.Parallel()
+
 	cpuPkg := types.NewPackage("golang.org/x/sys/cpu", "cpu")
 	underlying := types.NewStruct(nil, nil)
 	named := types.NewNamed(

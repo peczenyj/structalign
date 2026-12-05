@@ -13,6 +13,8 @@ import (
 )
 
 func TestLoadSingleFile(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	src := "package sample\n\ntype Mixed struct {\n\tA bool\n\tB int64\n\tC bool\n}\n"
 	file := filepath.Join(dir, "types.go")
@@ -30,6 +32,8 @@ func TestLoadSingleFile(t *testing.T) {
 }
 
 func TestLoadReturnsErrorForInvalidQuery(t *testing.T) {
+	t.Parallel()
+
 	// An unrecognized "name=value" query makes go/packages fail at the driver
 	// level (a top-level error, not a per-package one).
 	_, err := loader.New(false).Load("bogus=x")
@@ -37,6 +41,8 @@ func TestLoadReturnsErrorForInvalidQuery(t *testing.T) {
 }
 
 func TestLoadCapturesPackageErrors(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	// A type error (undefined type) surfaces as a package-level error, which the
 	// loader maps onto Target.Errors rather than failing the whole load.
@@ -127,6 +133,8 @@ func countDefs(targets []common.Target, name string) int {
 // With tests on, go/packages returns both the package and its test variant
 // ("p [p.test]"), which share a PkgPath and every non-test file. Only the test
 // variant may survive, or each struct is reported twice.
+//
+//nolint:paralleltest // writeModule: uses t.Chdir
 func TestLoadTestsDeduplicatesTestVariant(t *testing.T) {
 	writeModule(t, map[string]string{
 		"types.go":      "package sample\n\ntype Mixed struct {\n\tA bool\n\tB int64\n\tC bool\n}\n",
@@ -141,6 +149,8 @@ func TestLoadTestsDeduplicatesTestVariant(t *testing.T) {
 
 // A package named by more than one pattern (a directory and a file in it) must
 // be loaded once.
+//
+//nolint:paralleltest // writeModule: uses t.Chdir
 func TestLoadDeduplicatesOverlappingPatterns(t *testing.T) {
 	writeModule(t, map[string]string{
 		"types.go": "package sample\n\ntype Mixed struct {\n\tA bool\n\tB int64\n\tC bool\n}\n",
@@ -153,6 +163,8 @@ func TestLoadDeduplicatesOverlappingPatterns(t *testing.T) {
 
 // A bare .go argument loads its whole package (to type-check it) but records
 // the file so analysis can be scoped to it; package patterns are unscoped.
+//
+//nolint:paralleltest // writeModule: uses t.Chdir
 func TestLoadRecordsRequestedFiles(t *testing.T) {
 	dir := writeModule(t, map[string]string{
 		"a.go": "package sample\n\ntype A struct{ X int }\n",

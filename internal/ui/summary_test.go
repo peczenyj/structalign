@@ -10,6 +10,8 @@ import (
 )
 
 func TestRenderSummaryPlural(t *testing.T) {
+	t.Parallel()
+
 	var buf bytes.Buffer
 
 	p := &ui.Printer{Out: &buf, Color: false}
@@ -18,6 +20,8 @@ func TestRenderSummaryPlural(t *testing.T) {
 }
 
 func TestRenderSummarySingular(t *testing.T) {
+	t.Parallel()
+
 	var buf bytes.Buffer
 
 	p := &ui.Printer{Out: &buf, Color: false}
@@ -26,6 +30,8 @@ func TestRenderSummarySingular(t *testing.T) {
 }
 
 func TestRenderSummaryZero(t *testing.T) {
+	t.Parallel()
+
 	var buf bytes.Buffer
 
 	p := &ui.Printer{Out: &buf, Color: false}
@@ -34,6 +40,8 @@ func TestRenderSummaryZero(t *testing.T) {
 }
 
 func TestRenderSummaryColorBoldsLabel(t *testing.T) {
+	t.Parallel()
+
 	var buf bytes.Buffer
 
 	p := &ui.Printer{Out: &buf, Color: true}

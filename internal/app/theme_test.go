@@ -24,6 +24,7 @@ func themeApp(t *testing.T, out, errb *bytes.Buffer) *app.App {
 	return &app.App{Loader: ml, Aligner: align.New(), Inspector: layout.New(), Stdout: out, Stderr: errb}
 }
 
+//nolint:paralleltest // themeApp: testutil.Target calls t.Chdir
 func TestRunCgaEggAccepted(t *testing.T) {
 	var out, errb bytes.Buffer
 
@@ -35,6 +36,7 @@ func TestRunCgaEggAccepted(t *testing.T) {
 	assert.NotContains(t, errb.String(), "not defined")
 }
 
+//nolint:paralleltest // themeApp: testutil.Target calls t.Chdir
 func TestRunGreenAndAmberEggsAccepted(t *testing.T) {
 	for _, egg := range []string{"-green", "-amber"} {
 		var out, errb bytes.Buffer
@@ -55,6 +57,7 @@ func TestRunValidThemeEnvNoWarning(t *testing.T) {
 	assert.NotContains(t, errb.String(), "unknown theme", "a valid theme must not warn")
 }
 
+//nolint:paralleltest // themeApp: testutil.Target calls t.Chdir
 func TestRunDoubleDashStopsEggStripping(t *testing.T) {
 	var out, errb bytes.Buffer
 
@@ -75,6 +78,8 @@ func TestRunUnknownThemeEnvWarns(t *testing.T) {
 }
 
 func TestEggFlagNotInUsage(t *testing.T) {
+	t.Parallel()
+
 	var out, errb bytes.Buffer
 
 	a := &app.App{Stdout: &out, Stderr: &errb}

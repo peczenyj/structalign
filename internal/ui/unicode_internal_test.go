@@ -9,6 +9,8 @@ import (
 )
 
 func TestTruncPadUnicode(t *testing.T) {
+	t.Parallel()
+
 	// "世" is 3 bytes but 1 rune.
 	s := "Hello 世界" // 8 runes
 	res := truncPad(s, 7)
@@ -27,6 +29,8 @@ func TestTruncPadUnicode(t *testing.T) {
 // cells wide. A rune-count implementation would mis-pad and overflow the
 // column; these cases lock in the width-aware behavior.
 func TestTruncPadWideRunes(t *testing.T) {
+	t.Parallel()
+
 	// "世界" is 2 runes but 4 display cells. No truncation needed at width 6,
 	// so it pads by the remaining 2 cells (not 4 as a rune count would give).
 	assert.Equal(t, "世界  ", truncPad("世界", 6))
@@ -41,6 +45,8 @@ func TestTruncPadWideRunes(t *testing.T) {
 // "makeslice: len out of range" inside FillRight. Found by fuzzing
 // (ClusterFuzzLite, #99); the pre-#94 hand-rolled loop panicked identically.
 func TestTruncPadHugeWidth(t *testing.T) {
+	t.Parallel()
+
 	res := truncPad("x", math.MaxInt)
 	assert.Len(t, res, maxColWidth, "pads to the clamped maximum")
 	assert.Equal(t, "x", res[:1])
@@ -48,6 +54,8 @@ func TestTruncPadHugeWidth(t *testing.T) {
 
 // The side-by-side divider (strings.Repeat) must survive a huge Width too.
 func TestRenderSideBySideHugeWidth(t *testing.T) {
+	t.Parallel()
+
 	var buf bytes.Buffer
 
 	p := &Printer{Out: &buf, Width: math.MaxInt}
@@ -58,6 +66,8 @@ func TestRenderSideBySideHugeWidth(t *testing.T) {
 }
 
 func TestIndent(t *testing.T) {
+	t.Parallel()
+
 	// Without trailing newline
 	assert.Equal(t, "  a\n  b", indent("a\nb", "  "))
 	// With trailing newline: the empty line after the last \n should NOT be indented.

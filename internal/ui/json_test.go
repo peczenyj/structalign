@@ -12,6 +12,7 @@ import (
 	"github.com/peczenyj/structalign/pkg/common"
 )
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestRenderJSON(t *testing.T) {
 	tgt := testutil.Target(t, sampleSrc)
 	al := align.New()

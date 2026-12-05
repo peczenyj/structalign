@@ -34,6 +34,7 @@ func nolintApp(t *testing.T, out, errb *bytes.Buffer) *app.App {
 	return &app.App{Loader: ml, Aligner: align.New(), Inspector: layout.New(), Stdout: out, Stderr: errb}
 }
 
+//nolint:paralleltest // nolintApp: testutil.Target calls t.Chdir
 func TestRunHidesNolintByDefault(t *testing.T) {
 	var out, errb bytes.Buffer
 
@@ -43,6 +44,7 @@ func TestRunHidesNolintByDefault(t *testing.T) {
 	assert.NotContains(t, out.String(), "Hidden")
 }
 
+//nolint:paralleltest // nolintApp: testutil.Target calls t.Chdir
 func TestRunShowNolintReveals(t *testing.T) {
 	var out, errb bytes.Buffer
 
@@ -52,6 +54,7 @@ func TestRunShowNolintReveals(t *testing.T) {
 	assert.Contains(t, out.String(), "Hidden")
 }
 
+//nolint:paralleltest // nolintApp: testutil.Target calls t.Chdir
 func TestRunNolintLintersOptOut(t *testing.T) {
 	var out, errb bytes.Buffer
 
@@ -62,6 +65,7 @@ func TestRunNolintLintersOptOut(t *testing.T) {
 	assert.Contains(t, out.String(), "Hidden")
 }
 
+//nolint:paralleltest // nolintApp: testutil.Target calls t.Chdir
 func TestRunInspectIgnoresNolint(t *testing.T) {
 	var out, errb bytes.Buffer
 

@@ -58,6 +58,7 @@ func findingNames(fs []common.Finding) map[string]bool {
 	return m
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsRespectNolintByDefault(t *testing.T) {
 	tgt := testutil.Target(t, nolintSrc)
 	fs, err := align.New().Findings(tgt, common.Options{
@@ -74,6 +75,7 @@ func TestFindingsRespectNolintByDefault(t *testing.T) {
 	assert.False(t, names["TrailingNamed"], "a trailing //nolint:fieldalignment must suppress")
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsShowNolint(t *testing.T) {
 	tgt := testutil.Target(t, nolintSrc)
 	fs, err := align.New().Findings(tgt, common.Options{RespectNolint: false})
@@ -84,6 +86,7 @@ func TestFindingsShowNolint(t *testing.T) {
 	assert.True(t, names["Trailing"], "respect off => bare-nolint struct reappears")
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsNolintLintersConfigurable(t *testing.T) {
 	tgt := testutil.Target(t, nolintSrc)
 	// Only honoring "betteralign" => :fieldalignment no longer suppresses.
@@ -98,6 +101,7 @@ func TestFindingsNolintLintersConfigurable(t *testing.T) {
 	assert.False(t, names["Trailing"], "bare //nolint is always honored regardless of the configured set")
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsRespectNolintWithExplanation(t *testing.T) {
 	src := "package sample\n\n//nolint:fieldalignment // padding kept on purpose\ntype Reason struct {\n" +
 		"\tA bool\n\tB int64\n\tC bool\n}\n"

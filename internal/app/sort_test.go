@@ -43,6 +43,7 @@ func sortApp(t *testing.T, out, errb *bytes.Buffer) *app.App {
 	return &app.App{Loader: ml, Aligner: align.New(), Inspector: layout.New(), Stdout: out, Stderr: errb}
 }
 
+//nolint:paralleltest // sortApp: testutil.Target calls t.Chdir
 func TestRunSortDiffOrdersBySavings(t *testing.T) {
 	var out, errb bytes.Buffer
 
@@ -55,6 +56,7 @@ func TestRunSortDiffOrdersBySavings(t *testing.T) {
 		"with -sort, the bigger-saving struct must render first")
 }
 
+//nolint:paralleltest // sortApp: testutil.Target calls t.Chdir
 func TestRunDiffDefaultOrderUnchanged(t *testing.T) {
 	var out, errb bytes.Buffer
 
@@ -94,6 +96,7 @@ func inspectSortApp(t *testing.T, out, errb *bytes.Buffer) *app.App {
 	return &app.App{Loader: ml, Aligner: align.New(), Inspector: layout.New(), Stdout: out, Stderr: errb}
 }
 
+//nolint:paralleltest // inspectSortApp: testutil.Target calls t.Chdir
 func TestRunSortInspectOrdersBySize(t *testing.T) {
 	var out, errb bytes.Buffer
 
@@ -106,6 +109,7 @@ func TestRunSortInspectOrdersBySize(t *testing.T) {
 		"with -inspect -sort, the larger struct (Zeta, 40) renders before Alpha (24)")
 }
 
+//nolint:paralleltest // inspectSortApp: testutil.Target calls t.Chdir
 func TestRunInspectDefaultOrderUnchanged(t *testing.T) {
 	var out, errb bytes.Buffer
 

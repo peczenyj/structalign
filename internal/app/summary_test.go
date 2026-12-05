@@ -23,6 +23,7 @@ func summaryApp(t *testing.T, tgts []common.Target, out, errb *bytes.Buffer) *ap
 	return &app.App{Loader: ml, Aligner: align.New(), Inspector: layout.New(), Stdout: out, Stderr: errb}
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestRunSummaryPrintsLine(t *testing.T) {
 	tgt := testutil.Target(t, src)
 
@@ -35,6 +36,7 @@ func TestRunSummaryPrintsLine(t *testing.T) {
 	assert.Contains(t, out.String(), "bytes saved")
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestRunSummaryZeroFindings(t *testing.T) {
 	const aligned = "package sample\n\ntype Good struct {\n\tB int64\n\tA bool\n}\n"
 
@@ -49,6 +51,7 @@ func TestRunSummaryZeroFindings(t *testing.T) {
 	assert.NotContains(t, errb.String(), "no struct reorderings found")
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestRunNoSummaryByDefault(t *testing.T) {
 	tgt := testutil.Target(t, src)
 
@@ -60,6 +63,7 @@ func TestRunNoSummaryByDefault(t *testing.T) {
 	assert.NotContains(t, out.String(), "Summary:")
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestRunInspectIgnoresSummary(t *testing.T) {
 	tgt := testutil.Target(t, src)
 

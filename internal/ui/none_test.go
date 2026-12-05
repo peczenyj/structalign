@@ -14,6 +14,8 @@ import (
 )
 
 // sampleSrc is defined in printer_test.go (same package).
+//
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestRenderNoneStyle(t *testing.T) {
 	tgt := testutil.Target(t, sampleSrc)
 	findings, err := align.New().Findings(tgt, common.Options{Patterns: []string{"Mixed"}})
@@ -31,6 +33,8 @@ func TestRenderNoneStyle(t *testing.T) {
 }
 
 func TestRenderAnonymousStruct(t *testing.T) {
+	t.Parallel()
+
 	var buf bytes.Buffer
 
 	p := &ui.Printer{Out: &buf}
@@ -45,6 +49,8 @@ func TestRenderAnonymousStruct(t *testing.T) {
 }
 
 func TestRenderNoSuggestedFix(t *testing.T) {
+	t.Parallel()
+
 	var buf bytes.Buffer
 
 	p := &ui.Printer{Out: &buf}

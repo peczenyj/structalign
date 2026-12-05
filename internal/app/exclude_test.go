@@ -10,6 +10,8 @@ import (
 )
 
 func TestRunInvalidExcludeRegexp(t *testing.T) {
+	t.Parallel()
+
 	var out, errb bytes.Buffer
 
 	a := &app.App{Stdout: &out, Stderr: &errb}

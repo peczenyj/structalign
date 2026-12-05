@@ -11,6 +11,8 @@ import (
 // for bold cyan rather than "\x1b[1m\x1b[36m"), which are visually identical;
 // the single-attribute roles are byte-for-byte unchanged.
 func TestDefaultThemeRendersHistoricalVisuals(t *testing.T) {
+	t.Parallel()
+
 	th := DefaultTheme()
 
 	cases := []struct {
@@ -27,6 +29,8 @@ func TestDefaultThemeRendersHistoricalVisuals(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, c.want, c.style.render("X"))
 		})
 	}
@@ -34,6 +38,8 @@ func TestDefaultThemeRendersHistoricalVisuals(t *testing.T) {
 
 // A zero Style adds no escapes.
 func TestZeroStyleRendersPlain(t *testing.T) {
+	t.Parallel()
+
 	assert.Equal(t, "X", Style{}.render("X"))
 }
 
@@ -41,6 +47,8 @@ func TestZeroStyleRendersPlain(t *testing.T) {
 // is reserved for the header bar; the diff body uses cyan (added) and yellow
 // (removed), never the default's red (31) and never echoing the header's magenta.
 func TestCgaThemeIsDistinctFromDefault(t *testing.T) {
+	t.Parallel()
+
 	def := DefaultTheme()
 	cga := builtinThemes()["cga"]
 	assert.NotEqual(t, def.Header.render("X"), cga.Header.render("X"), "cga header must differ from default")
@@ -56,6 +64,8 @@ func TestCgaThemeIsDistinctFromDefault(t *testing.T) {
 // The green (P1 phosphor) theme is monochrome: it must never use red (31),
 // since add/removed are distinguished by intensity + the +/- prefixes.
 func TestGreenThemeIsMonochrome(t *testing.T) {
+	t.Parallel()
+
 	green := builtinThemes()["green"]
 	for _, st := range []Style{green.Header, green.Added, green.Removed, green.Meta, green.Padding, green.Label} {
 		seq := st.render("X")

@@ -8,6 +8,8 @@ import (
 )
 
 func TestRenderSideBySideComplex(t *testing.T) {
+	t.Parallel()
+
 	var buf bytes.Buffer
 
 	p := &Printer{Out: &buf, Width: 20}

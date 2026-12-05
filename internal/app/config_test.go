@@ -84,6 +84,8 @@ func TestRunLayeredConfig(t *testing.T) {
 // TestRunRCUnknownKeys verifies that RC keys which don't map to a flag — the
 // documented "theme is not an RC key" exclusion, and outright typos — are
 // skipped silently, while a real flag given a bad value still warns.
+//
+//nolint:paralleltest // uses t.Setenv
 func TestRunRCUnknownKeys(t *testing.T) {
 	tmp := t.TempDir()
 	t.Setenv("HOME", tmp) // empty home rc

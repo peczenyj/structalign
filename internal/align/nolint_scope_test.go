@@ -25,6 +25,8 @@ func nolintFindings(t *testing.T, src string) []common.Finding {
 
 // A //nolint directive applies to every struct the analyzer reports inside
 // the annotated declaration, wherever it is declared.
+//
+//nolint:paralleltest // nolintFindings: testutil.Target calls t.Chdir
 func TestFindingsNolintScopes(t *testing.T) {
 	cases := []struct {
 		name string
@@ -51,6 +53,8 @@ func TestFindingsNolintScopes(t *testing.T) {
 }
 
 // A directive on one declaration does not leak to its siblings.
+//
+//nolint:paralleltest // nolintFindings: testutil.Target calls t.Chdir
 func TestFindingsNolintDoesNotLeak(t *testing.T) {
 	src := "package sample\n\ntype Outer struct {\n\t//nolint:fieldalignment\n\tIn struct {\n" +
 		"\t\ta bool\n\t\tb int64\n\t\tc bool\n\t}\n\tOut struct {\n\t\ta bool\n\t\tb int64\n" +
@@ -65,6 +69,8 @@ func TestFindingsNolintDoesNotLeak(t *testing.T) {
 
 // Prose in a doc comment that merely starts with the word "nolint" is not a
 // directive.
+//
+//nolint:paralleltest // nolintFindings: testutil.Target calls t.Chdir
 func TestFindingsNolintProseIsNotADirective(t *testing.T) {
 	src := "package sample\n\n// Settings holds config.\n" +
 		"// nolint directives are documented in README.\ntype Settings struct {\n\ta bool\n" +

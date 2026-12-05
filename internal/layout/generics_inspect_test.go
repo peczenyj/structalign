@@ -11,6 +11,7 @@ import (
 	"github.com/peczenyj/structalign/pkg/common"
 )
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestLayoutsInstantiatesGenericAny(t *testing.T) {
 	src := "package sample\n\ntype Box[T any] struct {\n\tFlag bool\n\tValue T\n\tCount uint32\n}\n"
 	tgt := testutil.Target(t, src)
@@ -32,6 +33,7 @@ func TestLayoutsInstantiatesGenericAny(t *testing.T) {
 	assert.Empty(t, l.Fields[2].Assume, "non-generic field has no marker")
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestLayoutsSkipsNonStructTypes(t *testing.T) {
 	// A named non-struct, and a generic non-struct, are both skipped; only the
 	// struct is laid out.
@@ -43,6 +45,7 @@ func TestLayoutsSkipsNonStructTypes(t *testing.T) {
 	assert.Equal(t, "S", got[0].Name)
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestLayoutsGenericCoreType(t *testing.T) {
 	src := "package sample\n\ntype Num[T ~int] struct {\n\tA bool\n\tV T\n}\n"
 	tgt := testutil.Target(t, src)
@@ -53,6 +56,7 @@ func TestLayoutsGenericCoreType(t *testing.T) {
 	assert.Equal(t, "T=int", got[0].Fields[1].Assume, "~int constraint resolves to its core type int")
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestLayoutsGenericOneParam(t *testing.T) {
 	// One type parameter: the field that uses it carries its assumption, the
 	// others stay clean.
@@ -69,6 +73,7 @@ func TestLayoutsGenericOneParam(t *testing.T) {
 	assert.Empty(t, got[0].Fields[2].Assume, "uint32 field has no marker")
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestLayoutsGenericTwoParams(t *testing.T) {
 	// Two type parameters used in separate fields: each field reports only the
 	// parameter it actually references.
@@ -86,6 +91,7 @@ func TestLayoutsGenericTwoParams(t *testing.T) {
 	assert.Empty(t, got[0].Fields[2].Assume, "int field references neither")
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestLayoutsGenericNestedGenericMember(t *testing.T) {
 	// A member whose type is neither K nor V, but a generic type instantiated
 	// with one of them (Inner[V]), still reports the parameter it depends on.
@@ -102,6 +108,7 @@ func TestLayoutsGenericNestedGenericMember(t *testing.T) {
 	assert.Equal(t, "V=any", got[0].Fields[1].Assume, "depends on V through Inner[V], not K")
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestLayoutsGenericMultiParamMarker(t *testing.T) {
 	// A field referencing several type parameters lists them all, in
 	// declaration order; a field referencing none carries no marker.
@@ -116,6 +123,7 @@ func TestLayoutsGenericMultiParamMarker(t *testing.T) {
 	assert.Empty(t, got[0].Fields[1].Assume, "non-generic field has no marker")
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestLayoutsGenericNamedConstraint(t *testing.T) {
 	// A constraint using a named type (not a tilde ~type) should also resolve
 	// to its underlying type's size.
@@ -132,6 +140,7 @@ func TestLayoutsGenericNamedConstraint(t *testing.T) {
 	assert.Equal(t, "T=int", l.Fields[0].Assume)
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestLayoutsGenericConstraintUnionMulti(t *testing.T) {
 	// A constraint with a union of multiple types (e.g. ~int | ~string) has no
 	// single core type, so it should default to any.
@@ -146,6 +155,7 @@ func TestLayoutsGenericConstraintUnionMulti(t *testing.T) {
 	assert.Equal(t, "T=any", l.Fields[0].Assume)
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestLayoutsGenericAliasesAndInterfaces(t *testing.T) {
 	src := `package sample
 
@@ -172,6 +182,8 @@ type Box[T any] struct {
 
 // A constraint whose core type mentions another type parameter (V ~[2]K) has
 // no concrete stand-in; inspect used to panic in go/types sizing it.
+//
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestLayoutsConstraintReferencingTypeParam(t *testing.T) {
 	src := "package sample\n\ntype Pair[K any, V interface{ ~[2]K }] struct {\n\tok bool\n\tv  V\n}\n"
 	tgt := testutil.Target(t, src)
@@ -192,6 +204,8 @@ func TestLayoutsConstraintReferencingTypeParam(t *testing.T) {
 // A constraint that embeds a named constraint interface has that interface's
 // core type: T in Num[T interface{ Ord }] is laid out as int64, not as a
 // 16-byte interface.
+//
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestLayoutsConstraintEmbeddingNamedConstraint(t *testing.T) {
 	src := "package sample\n\ntype Ord interface{ ~int64 }\n\ntype Num[T interface{ Ord }] struct {\n" +
 		"\ta bool\n\tv T\n}\n\ntype Direct[T Ord] struct {\n\ta bool\n\tv T\n}\n"

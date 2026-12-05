@@ -13,6 +13,8 @@ import (
 
 // Embedded fields are flagged so they render as written (`sync.Mutex`, not
 // `Mutex sync.Mutex`).
+//
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestLayoutsMarksEmbeddedFields(t *testing.T) {
 	src := "package sample\n\nimport \"sync\"\n\ntype Inner struct{ x int }\n\ntype E struct {\n" +
 		"\tsync.Mutex\n\t*Inner\n\tok bool\n}\n"

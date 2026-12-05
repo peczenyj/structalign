@@ -10,6 +10,8 @@ import (
 )
 
 func TestRelPath(t *testing.T) {
+	t.Parallel()
+
 	// Relative path remains unchanged
 	assert.Equal(t, "foo.go", relPath("foo.go"))
 

@@ -8,6 +8,8 @@ import (
 )
 
 func TestColorizeString(t *testing.T) {
+	t.Parallel()
+
 	// -trimprefix=Colorize -transform=lower => "auto" / "always" / "never".
 	cases := map[common.Colorize]string{
 		common.ColorizeAuto:   "auto",
@@ -22,6 +24,8 @@ func TestColorizeString(t *testing.T) {
 }
 
 func TestColorizeParse(t *testing.T) {
+	t.Parallel()
+
 	got, err := common.ColorizeString("always")
 	if err != nil {
 		t.Fatalf("ColorizeString(always): %v", err)
@@ -37,6 +41,8 @@ func TestColorizeParse(t *testing.T) {
 }
 
 func TestColorizeText(t *testing.T) {
+	t.Parallel()
+
 	b, err := common.ColorizeAuto.MarshalText()
 	if err != nil {
 		t.Fatalf("MarshalText: %v", err)
@@ -57,6 +63,8 @@ func TestColorizeText(t *testing.T) {
 }
 
 func TestColorizeImplementsFlagValue(t *testing.T) {
+	t.Parallel()
+
 	var c common.Colorize
 
 	var _ flag.Value = &c // compile-time: *Colorize satisfies flag.Value

@@ -12,11 +12,15 @@ import (
 )
 
 func TestEnvName(t *testing.T) {
+	t.Parallel()
+
 	assert.Equal(t, "STRUCTALIGN_SORT", config.EnvName("sort"))
 	assert.Equal(t, "STRUCTALIGN_SKIP_CACHE_PADDED", config.EnvName("skip-cache-padded"))
 }
 
 func TestLoad(t *testing.T) {
+	t.Parallel()
+
 	tmp := t.TempDir()
 	home := filepath.Join(tmp, "home")
 	cwd := filepath.Join(tmp, "cwd")
@@ -45,11 +49,15 @@ skip-cache-padded = true
 }
 
 func TestLoad_MissingFiles(t *testing.T) {
+	t.Parallel()
+
 	got := config.Load("/no/such/dir", "/no/such/cwd")
 	assert.Empty(t, got)
 }
 
 func TestLoad_MalformedLines(t *testing.T) {
+	t.Parallel()
+
 	tmp := t.TempDir()
 	rc := `
 valid = yes

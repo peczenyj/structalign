@@ -7,6 +7,8 @@ import (
 )
 
 func TestParsePatterns(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		in   string
 		want []string
@@ -36,6 +38,8 @@ func TestParsePatterns(t *testing.T) {
 }
 
 func TestMatchAny(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		patterns []string
 		name     string

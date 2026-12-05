@@ -12,6 +12,8 @@ import (
 )
 
 func TestNew(t *testing.T) {
+	t.Parallel()
+
 	a := app.New(os.Stdout, os.Stderr)
 	// Loader is nil in production; it is resolved lazily inside Run from the -tests flag.
 	require.Nil(t, a.Loader)
@@ -20,6 +22,8 @@ func TestNew(t *testing.T) {
 }
 
 func TestRunNoArgsExitsTwo(t *testing.T) {
+	t.Parallel()
+
 	var out, errb bytes.Buffer
 
 	a := &app.App{Stdout: &out, Stderr: &errb}

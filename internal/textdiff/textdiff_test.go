@@ -9,6 +9,8 @@ import (
 )
 
 func TestLinesReconstructs(t *testing.T) {
+	t.Parallel()
+
 	a := []string{"struct {", "\tA bool", "\tB int64", "}"}
 	b := []string{"struct {", "\tB int64", "\tA bool", "}"}
 

@@ -18,6 +18,8 @@ import (
 type dummySizes struct{ common.Sizes }
 
 func TestRunJSONFormat(t *testing.T) {
+	t.Parallel()
+
 	var out, errb bytes.Buffer
 
 	ml := &mocks.Loader{}
@@ -53,6 +55,8 @@ func TestRunJSONFormat(t *testing.T) {
 }
 
 func TestRunJSONInspect(t *testing.T) {
+	t.Parallel()
+
 	var out, errb bytes.Buffer
 
 	ml := &mocks.Loader{}

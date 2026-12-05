@@ -11,6 +11,7 @@ import (
 	"github.com/peczenyj/structalign/pkg/common"
 )
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsNolintBlockComment(t *testing.T) {
 	const src = `package sample
 /* nolint */
@@ -40,6 +41,7 @@ type Block struct {
 	assert.False(t, found, "nolint in block comment should suppress")
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsNolintMixedDecls(t *testing.T) {
 	const src = `package sample
 type (
@@ -62,6 +64,7 @@ type (
 	}
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsNolintEmptyGroup(t *testing.T) {
 	const src = "package sample\ntype ()\n"
 
@@ -69,7 +72,8 @@ func TestFindingsNolintEmptyGroup(t *testing.T) {
 	_, _ = align.New().Findings(tgt, common.Options{RespectNolint: true})
 }
 
-func TestParseNolintInvalid(_ *testing.T) {
+func TestParseNolintInvalid(t *testing.T) {
+	t.Parallel()
 	// Exercise the default branch in parseNolint switch
 	// Use internal package via link or just call it if internal tests allowed.
 	// Actually, this file is align_test. I can't call internal functions unless I use a link.

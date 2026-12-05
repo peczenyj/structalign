@@ -9,6 +9,8 @@ import (
 )
 
 func TestWantColorDecision(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name           string
 		mode           common.Colorize
@@ -26,6 +28,8 @@ func TestWantColorDecision(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, c.want, wantColor(c.mode, c.noColor, c.isTTY))
 		})
 	}
@@ -34,5 +38,7 @@ func TestWantColorDecision(t *testing.T) {
 // isCharDevice must treat a nil file as "not a terminal" rather than
 // dereferencing it (the stdoutFile fallback passes nil for non-file writers).
 func TestIsCharDeviceNil(t *testing.T) {
+	t.Parallel()
+
 	assert.False(t, isCharDevice(nil))
 }

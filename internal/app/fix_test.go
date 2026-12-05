@@ -10,6 +10,8 @@ import (
 )
 
 func TestFixEasterEgg(t *testing.T) {
+	t.Parallel()
+
 	var out, errb bytes.Buffer
 
 	a := &app.App{Stdout: &out, Stderr: &errb}
@@ -20,6 +22,8 @@ func TestFixEasterEgg(t *testing.T) {
 }
 
 func TestFixNotAdvertisedInUsage(t *testing.T) {
+	t.Parallel()
+
 	var out, errb bytes.Buffer
 
 	a := &app.App{Stdout: &out, Stderr: &errb}
@@ -29,6 +33,8 @@ func TestFixNotAdvertisedInUsage(t *testing.T) {
 }
 
 func TestFixScanStopsAtDoubleDash(t *testing.T) {
+	t.Parallel()
+
 	var out, errb bytes.Buffer
 
 	a := &app.App{Stdout: &out, Stderr: &errb}

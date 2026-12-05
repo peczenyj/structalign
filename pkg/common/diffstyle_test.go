@@ -8,6 +8,8 @@ import (
 )
 
 func TestDiffStyleString(t *testing.T) {
+	t.Parallel()
+
 	// -trimprefix=Diff -transform=lower => "unified" / "side" / "none".
 	cases := map[common.DiffStyle]string{
 		common.DiffUnified: "unified",
@@ -22,6 +24,8 @@ func TestDiffStyleString(t *testing.T) {
 }
 
 func TestDiffStyleParse(t *testing.T) {
+	t.Parallel()
+
 	got, err := common.DiffStyleString("side")
 	if err != nil {
 		t.Fatalf("DiffStyleString(side): %v", err)
@@ -37,6 +41,8 @@ func TestDiffStyleParse(t *testing.T) {
 }
 
 func TestDiffStyleText(t *testing.T) {
+	t.Parallel()
+
 	b, err := common.DiffUnified.MarshalText()
 	if err != nil {
 		t.Fatalf("MarshalText: %v", err)
@@ -57,6 +63,8 @@ func TestDiffStyleText(t *testing.T) {
 }
 
 func TestDiffStyleImplementsFlagValue(t *testing.T) {
+	t.Parallel()
+
 	var d common.DiffStyle
 
 	var _ flag.Value = &d // compile-time: *DiffStyle satisfies flag.Value

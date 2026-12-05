@@ -12,6 +12,8 @@ import (
 )
 
 func TestRenderLayoutNoteAndTypeParams(t *testing.T) {
+	t.Parallel()
+
 	var buf bytes.Buffer
 
 	p := &ui.Printer{Out: &buf, Color: false}
@@ -34,6 +36,8 @@ func TestRenderLayoutNoteAndTypeParams(t *testing.T) {
 }
 
 func TestRenderLayoutAlignsAssumeMarker(t *testing.T) {
+	t.Parallel()
+
 	var buf bytes.Buffer
 
 	p := &ui.Printer{Out: &buf, Color: false}

@@ -13,6 +13,8 @@ import (
 )
 
 func TestRunEmptyExcludeDoesNotFilterEverything(t *testing.T) {
+	t.Parallel()
+
 	var out, errb bytes.Buffer
 
 	ml := mocks.NewLoader(t)
@@ -29,6 +31,8 @@ func TestRunEmptyExcludeDoesNotFilterEverything(t *testing.T) {
 }
 
 func TestRunEggFlagWithValue(t *testing.T) {
+	t.Parallel()
+
 	var out, errb bytes.Buffer
 	// Loader should be called because egg flag was stripped
 	ml := mocks.NewLoader(t)
@@ -54,6 +58,8 @@ func TestRunEggFlagWithValue(t *testing.T) {
 }
 
 func TestRunInvalidFlag(t *testing.T) {
+	t.Parallel()
+
 	var out, errb bytes.Buffer
 
 	a := &app.App{Stdout: &out, Stderr: &errb}

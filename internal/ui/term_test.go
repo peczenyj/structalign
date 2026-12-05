@@ -12,6 +12,8 @@ import (
 )
 
 func TestWantColor(t *testing.T) {
+	t.Parallel()
+
 	assert.True(t, ui.WantColor(common.ColorizeAlways, os.Stdout))
 	assert.False(t, ui.WantColor(common.ColorizeNever, os.Stdout))
 
@@ -23,6 +25,8 @@ func TestWantColor(t *testing.T) {
 }
 
 func TestWantColorStatErrorIsNotATerminal(t *testing.T) {
+	t.Parallel()
+
 	r, w, err := os.Pipe()
 	require.NoError(t, err)
 	require.NoError(t, r.Close())
@@ -59,6 +63,8 @@ func TestResolveWidth(t *testing.T) {
 // When the output writer is not an *os.File, stdoutFile passes nil here. Both
 // helpers must treat nil as "no terminal" rather than dereferencing it.
 func TestWantColorNilFile(t *testing.T) {
+	t.Parallel()
+
 	assert.False(t, ui.WantColor(common.ColorizeAuto, nil), "nil output is not a terminal")
 	assert.True(t, ui.WantColor(common.ColorizeAlways, nil), "always wins even for nil output")
 }

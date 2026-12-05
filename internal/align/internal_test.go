@@ -12,6 +12,8 @@ import (
 )
 
 func TestIsCachePaddedFallback(t *testing.T) {
+	t.Parallel()
+
 	pkg := types.NewPackage("golang.org/x/sys/cpu", "cpu")
 	padName := types.NewTypeName(token.NoPos, pkg, "CacheLinePad", nil)
 	padType := types.NewNamed(padName, types.Universe.Lookup("int").Type(), nil)
@@ -39,6 +41,8 @@ func TestIsCachePaddedFallback(t *testing.T) {
 }
 
 func TestNormalizeStructError(t *testing.T) {
+	t.Parallel()
+
 	_, err := normalizeStruct("invalid struct {", false)
 	require.Error(t, err)
 
@@ -47,6 +51,8 @@ func TestNormalizeStructError(t *testing.T) {
 }
 
 func TestNormalizeStructStripsComments(t *testing.T) {
+	t.Parallel()
+
 	src := "struct {\n\tA string // trailing\n\t// leading\n\tB int64\n}"
 
 	got, err := normalizeStruct(src, false)
@@ -58,6 +64,8 @@ func TestNormalizeStructStripsComments(t *testing.T) {
 }
 
 func TestFindingsNoSyntax(t *testing.T) {
+	t.Parallel()
+
 	a := Aligner{}
 	f, err := a.Findings(common.Target{}, common.Options{})
 	require.NoError(t, err)
@@ -65,6 +73,8 @@ func TestFindingsNoSyntax(t *testing.T) {
 }
 
 func TestReadSourceErrors(t *testing.T) {
+	t.Parallel()
+
 	fset := token.NewFileSet()
 	// pf == nil
 	assert.Empty(t, readSource(fset, token.NoPos, token.NoPos))

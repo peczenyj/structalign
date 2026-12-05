@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+//nolint:paralleltest // sets the package-level version
 func TestResolveVersion(t *testing.T) {
 	orig := version
 

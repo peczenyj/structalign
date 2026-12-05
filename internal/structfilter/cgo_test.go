@@ -13,6 +13,8 @@ import (
 // go/packages parses cmd/cgo's rewrite of a file that imports "C". cgo stamps
 // its own "Code generated" header on it and maps the user's code back to the
 // original file with a //line directive before the package clause.
+//
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestInGeneratedFile_CgoRewrittenUserFile(t *testing.T) {
 	cases := []struct {
 		name      string

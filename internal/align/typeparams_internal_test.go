@@ -9,6 +9,7 @@ import (
 	"github.com/peczenyj/structalign/internal/testutil"
 )
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestTypeParamNames(t *testing.T) {
 	//nolint:dupword // Go source: "K K" and "V V" are a field name and its type
 	src := "package sample\n\n" +
