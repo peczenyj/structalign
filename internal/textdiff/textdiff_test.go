@@ -15,6 +15,7 @@ func TestLinesReconstructs(t *testing.T) {
 	ops := textdiff.Lines(a, b)
 
 	var gotA, gotB []string
+
 	for _, op := range ops {
 		switch op.Kind {
 		case textdiff.Equal:
@@ -26,6 +27,7 @@ func TestLinesReconstructs(t *testing.T) {
 			gotB = append(gotB, op.Text)
 		}
 	}
+
 	assert.Equal(t, a, gotA, "equal+del should reconstruct the original")
 	assert.Equal(t, b, gotB, "equal+add should reconstruct the proposed")
 }

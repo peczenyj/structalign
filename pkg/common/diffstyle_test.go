@@ -26,9 +26,11 @@ func TestDiffStyleParse(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DiffStyleString(side): %v", err)
 	}
+
 	if got != common.DiffSide {
 		t.Errorf("DiffStyleString(side) = %v, want DiffSide", got)
 	}
+
 	if _, err := common.DiffStyleString("bogus"); err == nil {
 		t.Error("DiffStyleString(bogus): want error, got nil")
 	}
@@ -39,6 +41,7 @@ func TestDiffStyleText(t *testing.T) {
 	if err != nil {
 		t.Fatalf("MarshalText: %v", err)
 	}
+
 	if string(b) != "unified" {
 		t.Errorf("MarshalText = %q, want unified", b)
 	}
@@ -47,6 +50,7 @@ func TestDiffStyleText(t *testing.T) {
 	if err := d.UnmarshalText([]byte("none")); err != nil {
 		t.Fatalf("UnmarshalText: %v", err)
 	}
+
 	if d != common.DiffNone {
 		t.Errorf("UnmarshalText(none) = %v, want DiffNone", d)
 	}
@@ -54,14 +58,17 @@ func TestDiffStyleText(t *testing.T) {
 
 func TestDiffStyleImplementsFlagValue(t *testing.T) {
 	var d common.DiffStyle
+
 	var _ flag.Value = &d // compile-time: *DiffStyle satisfies flag.Value
 
 	if err := d.Set("side"); err != nil {
 		t.Fatalf("Set(side): %v", err)
 	}
+
 	if d != common.DiffSide {
 		t.Errorf("after Set(side) = %v, want DiffSide", d)
 	}
+
 	if err := d.Set("bogus"); err == nil {
 		t.Error("Set(bogus): want error, got nil")
 	}

@@ -34,6 +34,7 @@ func TestParseNolintBlockComment(t *testing.T) {
 			var info nolintInfo
 			parseNolint(c.text, &info)
 			assert.Equal(t, c.bare, info.bare, "bare")
+
 			if c.token == "" {
 				assert.Empty(t, info.tokens, "no named tokens expected")
 			} else {
@@ -64,6 +65,7 @@ func TestParseNolintExplanation(t *testing.T) {
 			parseNolint(c.text, &info)
 			assert.False(t, info.bare)
 			assert.Len(t, info.tokens, len(c.tokens))
+
 			for _, tok := range c.tokens {
 				assert.Contains(t, info.tokens, tok)
 			}
@@ -95,6 +97,7 @@ func TestParseNolintDirectiveShape(t *testing.T) {
 			parseNolint(c.text, &info)
 			assert.Equal(t, c.bare, info.bare, "bare")
 			assert.Len(t, info.tokens, len(c.tokens))
+
 			for _, tok := range c.tokens {
 				assert.Contains(t, info.tokens, tok)
 			}

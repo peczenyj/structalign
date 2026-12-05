@@ -19,8 +19,10 @@ func TestFindingsGenericPointerOnlyDoesNotPanic(t *testing.T) {
 	tgt := testutil.Target(t, src)
 
 	var findings []common.Finding
+
 	require.NotPanics(t, func() {
 		var err error
+
 		findings, err = align.New().Findings(tgt, common.Options{})
 		require.NoError(t, err)
 	})
@@ -39,8 +41,10 @@ func TestFindingsGenericFuncAnonymousStructDoesNotPanic(t *testing.T) {
 	tgt := testutil.Target(t, src)
 
 	var findings []common.Finding
+
 	require.NotPanics(t, func() {
 		var err error
+
 		findings, err = align.New().Findings(tgt, common.Options{})
 		require.NoError(t, err)
 	})

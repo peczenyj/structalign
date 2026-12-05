@@ -22,13 +22,17 @@ func runModule(t *testing.T, files map[string]string, args ...string) (code int,
 	t.Helper()
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module example.com/sample\n\ngo 1.27\n"), 0o644))
+
 	for name, src := range files {
 		require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(src), 0o644))
 	}
+
 	t.Chdir(dir)
 
 	var out, errb bytes.Buffer
+
 	code = app.New(&out, &errb).Run(append([]string{"-no-rc", "-color=never"}, args...))
+
 	return code, out.String(), errb.String()
 }
 
@@ -38,9 +42,11 @@ func TestRunReportsStructsInCgoFiles(t *testing.T) {
 	if os.Getenv("CGO_ENABLED") == "0" {
 		t.Skip("cgo disabled")
 	}
+
 	if _, err := exec.LookPath("gcc"); err != nil {
 		t.Skip("no C compiler")
 	}
+
 	src := "package sample\n\n// #include <stdint.h>\nimport \"C\"\n\nvar _ C.int\n\n" + badStruct
 
 	code, stdout, _ := runModule(t, map[string]string{"a.go": src}, "./...")

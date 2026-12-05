@@ -30,11 +30,13 @@ func nolintApp(t *testing.T, out, errb *bytes.Buffer) *app.App {
 	tgt := testutil.Target(t, appNolintSrc)
 	ml := mocks.NewLoader(t)
 	ml.EXPECT().Load(mock.Anything).Return([]common.Target{tgt}, nil)
+
 	return &app.App{Loader: ml, Aligner: align.New(), Inspector: layout.New(), Stdout: out, Stderr: errb}
 }
 
 func TestRunHidesNolintByDefault(t *testing.T) {
 	var out, errb bytes.Buffer
+
 	a := nolintApp(t, &out, &errb)
 	code := a.Run([]string{"pkg"})
 	assert.Equal(t, 0, code, "only struct is suppressed => no findings => exit 0")
@@ -43,6 +45,7 @@ func TestRunHidesNolintByDefault(t *testing.T) {
 
 func TestRunShowNolintReveals(t *testing.T) {
 	var out, errb bytes.Buffer
+
 	a := nolintApp(t, &out, &errb)
 	code := a.Run([]string{"-show-nolint", "pkg"})
 	assert.Equal(t, 1, code)
@@ -51,6 +54,7 @@ func TestRunShowNolintReveals(t *testing.T) {
 
 func TestRunNolintLintersOptOut(t *testing.T) {
 	var out, errb bytes.Buffer
+
 	a := nolintApp(t, &out, &errb)
 	// Honor only betteralign => :fieldalignment no longer suppresses Hidden.
 	code := a.Run([]string{"-nolint-linters=betteralign", "pkg"})
@@ -60,7 +64,9 @@ func TestRunNolintLintersOptOut(t *testing.T) {
 
 func TestRunInspectIgnoresNolint(t *testing.T) {
 	var out, errb bytes.Buffer
+
 	a := nolintApp(t, &out, &errb)
 	_ = a.Run([]string{"-inspect", "pkg"})
+
 	assert.Contains(t, out.String(), "type Hidden struct", "inspect ignores //nolint")
 }

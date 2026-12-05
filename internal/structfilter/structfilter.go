@@ -30,6 +30,7 @@ func InGeneratedFile(t common.Target, pos token.Pos) bool {
 			return isGenerated(t.Fset, f)
 		}
 	}
+
 	return false
 }
 
@@ -38,6 +39,7 @@ func isGenerated(fset *token.FileSet, f *ast.File) bool {
 	if len(markers) == 0 {
 		return false
 	}
+
 	for _, m := range markers {
 		if m != cgoMarker {
 			return true
@@ -52,11 +54,13 @@ func isGenerated(fset *token.FileSet, f *ast.File) bool {
 // precede the package clause, following the same rule as ast.IsGenerated.
 func generatedMarkers(f *ast.File) []string {
 	var markers []string
+
 	for _, group := range f.Comments {
 		for _, comment := range group.List {
 			if comment.Pos() > f.Package {
 				return markers
 			}
+
 			for line := range strings.SplitSeq(comment.Text, "\n") {
 				if rest, ok := strings.CutPrefix(line, "// Code generated "); ok {
 					if _, ok := strings.CutSuffix(rest, " DO NOT EDIT."); ok {
@@ -66,6 +70,7 @@ func generatedMarkers(f *ast.File) []string {
 			}
 		}
 	}
+
 	return markers
 }
 
@@ -75,25 +80,30 @@ func InRequestedFile(t common.Target, pos token.Pos) bool {
 	if len(t.Files) == 0 {
 		return true
 	}
+
 	if t.Fset == nil {
 		return false
 	}
+
 	return slices.Contains(t.Files, t.Fset.Position(pos).Filename)
 }
 
 // HasCacheLinePad reports whether st has a field of type
 // golang.org/x/sys/cpu.CacheLinePad (the false-sharing guard).
 func HasCacheLinePad(st *types.Struct) bool {
-	for i := range st.NumFields() {
-		typ := types.Unalias(st.Field(i).Type())
+	for field := range st.Fields() {
+		typ := types.Unalias(field.Type())
+
 		named, ok := typ.(*types.Named)
 		if !ok {
 			continue
 		}
+
 		obj := named.Obj()
 		if obj.Pkg() != nil && obj.Pkg().Path() == "golang.org/x/sys/cpu" && obj.Name() == "CacheLinePad" {
 			return true
 		}
 	}
+
 	return false
 }

@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -13,6 +12,7 @@ import (
 // the single-attribute roles are byte-for-byte unchanged.
 func TestDefaultThemeRendersHistoricalVisuals(t *testing.T) {
 	th := DefaultTheme()
+
 	cases := []struct {
 		name  string
 		style Style
@@ -60,6 +60,6 @@ func TestGreenThemeIsMonochrome(t *testing.T) {
 	for _, st := range []Style{green.Header, green.Added, green.Removed, green.Meta, green.Padding, green.Label} {
 		seq := st.render("X")
 		assert.NotContains(t, seq, "31", "green theme must not use red")
-		assert.True(t, strings.Contains(seq, "32"), "green theme uses the green family: %q", seq)
+		assert.Contains(t, seq, "32", "green theme uses the green family: %q", seq)
 	}
 }

@@ -25,6 +25,7 @@ var embeddedLayout = common.Layout{
 
 func TestRenderLayoutEmbeddedFields(t *testing.T) {
 	var buf bytes.Buffer
+
 	p := &ui.Printer{Out: &buf}
 	p.RenderLayouts([]common.Layout{embeddedLayout}, false, false)
 
@@ -38,6 +39,7 @@ func TestRenderLayoutEmbeddedFields(t *testing.T) {
 
 func TestRenderJSONEmbeddedFields(t *testing.T) {
 	var buf bytes.Buffer
+
 	p := &ui.Printer{Out: &buf}
 	p.RenderJSON("test", true, nil, []common.Layout{embeddedLayout}, false)
 

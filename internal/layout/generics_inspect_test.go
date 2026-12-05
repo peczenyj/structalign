@@ -177,6 +177,7 @@ func TestLayoutsConstraintReferencingTypeParam(t *testing.T) {
 	tgt := testutil.Target(t, src)
 
 	var got []common.Layout
+
 	require.NotPanics(t, func() {
 		got = layout.New().Layouts(tgt, common.Options{Patterns: []string{"Pair"}})
 	})
@@ -197,6 +198,7 @@ func TestLayoutsConstraintEmbeddingNamedConstraint(t *testing.T) {
 
 	got := layout.New().Layouts(tgt, common.Options{})
 	require.Len(t, got, 2)
+
 	for _, l := range got {
 		require.Len(t, l.Fields, 2, l.Name)
 		assert.Equal(t, "T=int64", l.Fields[1].Assume, l.Name)

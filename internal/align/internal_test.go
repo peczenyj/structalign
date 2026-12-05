@@ -19,6 +19,7 @@ func TestIsCachePaddedFallback(t *testing.T) {
 	samplePkg := types.NewPackage("sample", "sample")
 	withPad := types.NewTypeName(token.NoPos, samplePkg, "WithPad", nil)
 	types.NewNamed(withPad, st, nil)
+
 	plain := types.NewTypeName(token.NoPos, samplePkg, "Plain", nil)
 	types.NewNamed(plain, types.NewStruct(nil, nil), nil)
 

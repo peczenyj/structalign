@@ -11,6 +11,7 @@ import (
 
 func TestFixEasterEgg(t *testing.T) {
 	var out, errb bytes.Buffer
+
 	a := &app.App{Stdout: &out, Stderr: &errb}
 
 	assert.Equal(t, 2, a.Run([]string{"-fix", "./..."}), "-fix is a usage error")
@@ -20,6 +21,7 @@ func TestFixEasterEgg(t *testing.T) {
 
 func TestFixNotAdvertisedInUsage(t *testing.T) {
 	var out, errb bytes.Buffer
+
 	a := &app.App{Stdout: &out, Stderr: &errb}
 
 	a.Run(nil) // no args -> usage dump
@@ -28,6 +30,7 @@ func TestFixNotAdvertisedInUsage(t *testing.T) {
 
 func TestFixScanStopsAtDoubleDash(t *testing.T) {
 	var out, errb bytes.Buffer
+
 	a := &app.App{Stdout: &out, Stderr: &errb}
 
 	// "--" ends flag scanning, so anything after it is never matched as -fix;

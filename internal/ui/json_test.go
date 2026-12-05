@@ -49,6 +49,7 @@ func TestRenderJSON(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			var buf bytes.Buffer
+
 			p := &ui.Printer{Out: &buf}
 			tc.render(p)
 			compareGolden(t, filepath.Join(testdataDir, tc.golden), buf.Bytes())

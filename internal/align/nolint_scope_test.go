@@ -19,6 +19,7 @@ func nolintFindings(t *testing.T, src string) []common.Finding {
 		NolintLinters: []string{"fieldalignment"},
 	})
 	require.NoError(t, err)
+
 	return findings
 }
 

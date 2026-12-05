@@ -13,10 +13,13 @@ import (
 // returns what landed on stderr.
 func usageText(t *testing.T) string {
 	t.Helper()
+
 	var out, errb bytes.Buffer
+
 	a := &app.App{Stdout: &out, Stderr: &errb}
 	a.Run(nil)
 	assert.Empty(t, out.String(), "usage goes to stderr, not stdout")
+
 	return errb.String()
 }
 

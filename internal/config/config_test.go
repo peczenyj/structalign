@@ -20,6 +20,7 @@ func TestLoad(t *testing.T) {
 	tmp := t.TempDir()
 	home := filepath.Join(tmp, "home")
 	cwd := filepath.Join(tmp, "cwd")
+
 	require.NoError(t, os.Mkdir(home, 0o755))
 	require.NoError(t, os.Mkdir(cwd, 0o755))
 
@@ -33,6 +34,7 @@ threshold = 8
 threshold = 16
 skip-cache-padded = true
 `
+
 	require.NoError(t, os.WriteFile(filepath.Join(home, ".structalignrc"), []byte(homeRC), 0o644))
 	require.NoError(t, os.WriteFile(filepath.Join(cwd, ".structalignrc"), []byte(cwdRC), 0o644))
 

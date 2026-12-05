@@ -42,5 +42,6 @@ var builtinThemes = map[string]Theme{
 // ThemeByName returns a built-in theme and whether it was found.
 func ThemeByName(name string) (Theme, bool) {
 	th, ok := builtinThemes[name]
+
 	return th, ok
 }

@@ -27,6 +27,7 @@ func TestRunNoRCParsesLikeFlag(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Setenv("STRUCTALIGN_NO_RC", c.env)
 			args := append(append([]string{}, c.args...), "-type=Mixed", "pkg")
+
 			stdout, _ := runWithRC(t, "summary = true\n", args...)
 			if c.summary {
 				assert.Contains(t, stdout, "Summary:")

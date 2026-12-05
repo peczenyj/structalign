@@ -20,11 +20,13 @@ func themeApp(t *testing.T, out, errb *bytes.Buffer) *app.App {
 	tgt := testutil.Target(t, src)
 	ml := mocks.NewLoader(t)
 	ml.EXPECT().Load(mock.Anything).Return([]common.Target{tgt}, nil)
+
 	return &app.App{Loader: ml, Aligner: align.New(), Inspector: layout.New(), Stdout: out, Stderr: errb}
 }
 
 func TestRunCgaEggAccepted(t *testing.T) {
 	var out, errb bytes.Buffer
+
 	a := themeApp(t, &out, &errb)
 	// The egg flag is stripped before flag parsing, so the run proceeds normally
 	// (exit 1 on findings) rather than failing with "flag provided but not defined".
@@ -36,6 +38,7 @@ func TestRunCgaEggAccepted(t *testing.T) {
 func TestRunGreenAndAmberEggsAccepted(t *testing.T) {
 	for _, egg := range []string{"-green", "-amber"} {
 		var out, errb bytes.Buffer
+
 		a := themeApp(t, &out, &errb)
 		code := a.Run([]string{egg, "-type=Mixed", "pkg"})
 		assert.Equal(t, 1, code, "%s should be stripped and the run proceed", egg)
@@ -45,6 +48,7 @@ func TestRunGreenAndAmberEggsAccepted(t *testing.T) {
 
 func TestRunValidThemeEnvNoWarning(t *testing.T) {
 	var out, errb bytes.Buffer
+
 	a := themeApp(t, &out, &errb)
 	t.Setenv("STRUCTALIGN_THEME", "green")
 	a.Run([]string{"-type=Mixed", "pkg"})
@@ -53,6 +57,7 @@ func TestRunValidThemeEnvNoWarning(t *testing.T) {
 
 func TestRunDoubleDashStopsEggStripping(t *testing.T) {
 	var out, errb bytes.Buffer
+
 	a := themeApp(t, &out, &errb)
 	// After "--", args are positional (package) args; the loop's afterDD branch
 	// passes them through untouched.
@@ -62,6 +67,7 @@ func TestRunDoubleDashStopsEggStripping(t *testing.T) {
 
 func TestRunUnknownThemeEnvWarns(t *testing.T) {
 	var out, errb bytes.Buffer
+
 	a := themeApp(t, &out, &errb)
 	t.Setenv("STRUCTALIGN_THEME", "bogus")
 	a.Run([]string{"-type=Mixed", "pkg"})
@@ -70,6 +76,7 @@ func TestRunUnknownThemeEnvWarns(t *testing.T) {
 
 func TestEggFlagNotInUsage(t *testing.T) {
 	var out, errb bytes.Buffer
+
 	a := &app.App{Stdout: &out, Stderr: &errb}
 	a.Run(nil) // no args => prints usage to stderr
 	assert.NotContains(t, errb.String(), "-cga", "easter-egg flags stay invisible in usage")

@@ -31,11 +31,13 @@ func (i *Inspector) Layouts(t common.Target, opts common.Options) []common.Layou
 	}
 
 	var out []common.Layout
+
 	for _, tn := range structTypeNames(t, opts.Patterns) {
 		if l, ok := i.buildLayout(t, tn.Name(), tn, opts); ok {
 			out = append(out, l)
 		}
 	}
+
 	return out
 }
 
@@ -47,47 +49,60 @@ func (i *Inspector) Layouts(t common.Target, opts common.Options) []common.Layou
 // function bodies are found too.
 func structTypeNames(t common.Target, patterns []string) []*types.TypeName {
 	var tns []*types.TypeName
+
 	for _, obj := range t.TypesInfo.Defs {
 		tn, ok := obj.(*types.TypeName)
 		if !ok {
 			continue
 		}
+
 		if _, ok := tn.Type().Underlying().(*types.Struct); !ok {
 			continue
 		}
+
 		if len(patterns) > 0 && !match.MatchAny(patterns, tn.Name()) {
 			continue
 		}
+
 		tns = append(tns, tn)
 	}
+
 	slices.SortFunc(tns, func(a, b *types.TypeName) int {
 		if c := strings.Compare(a.Name(), b.Name()); c != 0 {
 			return c
 		}
+
 		return cmp.Compare(a.Pos(), b.Pos())
 	})
+
 	return tns
 }
 
 func (i *Inspector) buildLayout(t common.Target, n string, tn *types.TypeName, opts common.Options) (common.Layout, bool) {
 	named, _ := tn.Type().(*types.Named)
+
 	st, display, typeParams, note, assumed := resolveStruct(named, tn.Type())
 	if st == nil {
 		return common.Layout{}, false
 	}
+
 	if !structfilter.InRequestedFile(t, tn.Pos()) {
 		return common.Layout{}, false
 	}
+
 	if !opts.IncludeGenerated && structfilter.InGeneratedFile(t, tn.Pos()) {
 		return common.Layout{}, false
 	}
+
 	if opts.SkipCachePadded && structfilter.HasCacheLinePad(st) {
 		return common.Layout{}, false
 	}
+
 	l := computeLayout(n, st, display, assumed, t.Sizes)
 	l.Package = t.PkgPath
 	l.TypeParams = typeParams
 	l.Note = note
+
 	return l, true
 }
 
@@ -103,11 +118,14 @@ func (i *Inspector) buildLayout(t common.Target, n string, tn *types.TypeName, o
 func resolveStruct(named *types.Named, typ types.Type) (st, display *types.Struct, typeParams, note string, assumed []string) {
 	if named == nil || named.TypeParams().Len() == 0 {
 		st, _ = typ.Underlying().(*types.Struct)
+
 		return st, st, "", "", nil
 	}
+
 	tps := named.TypeParams()
 	args := make([]types.Type, tps.Len())
 	pnames := make([]string, tps.Len())
+
 	assumed = make([]string, tps.Len())
 	for i := range tps.Len() {
 		rep := representativeType(tps.At(i))
@@ -116,22 +134,27 @@ func resolveStruct(named *types.Named, typ types.Type) (st, display *types.Struc
 		if mentionsTypeParam(rep, tps.Len()) {
 			rep = types.Universe.Lookup("any").Type()
 		}
+
 		args[i] = rep
 		pnames[i] = tps.At(i).Obj().Name()
 		assumed[i] = tps.At(i).Obj().Name() + "=" + types.TypeString(rep, nil)
 	}
+
 	inst, err := types.Instantiate(nil, named.Origin(), args, false)
 	if err != nil {
 		return nil, nil, "", "", nil
 	}
+
 	st, ok := inst.Underlying().(*types.Struct)
 	if !ok {
 		return nil, nil, "", "", nil
 	}
+
 	display, _ = named.Origin().Underlying().(*types.Struct)
 	typeParams = "[" + strings.Join(pnames, ", ") + "]"
 	note = "generic type — layout assumes " + strings.Join(assumed, ", ") +
 		"; the real layout depends on the type argument(s)"
+
 	return st, display, typeParams, note, assumed
 }
 
@@ -146,6 +169,7 @@ func representativeType(tp *types.TypeParam) types.Type {
 			return core
 		}
 	}
+
 	return types.Universe.Lookup("any").Type()
 }
 
@@ -157,11 +181,13 @@ func singleTypeTerm(c *types.Interface) types.Type {
 	if c.NumEmbeddeds() != 1 {
 		return nil
 	}
+
 	switch u := c.EmbeddedType(0).Underlying().(type) {
 	case *types.Union:
 		if u.Len() == 1 {
 			return u.Term(0).Type().Underlying()
 		}
+
 		return nil
 	case *types.Interface:
 		return singleTypeTerm(u)
@@ -175,6 +201,7 @@ func singleTypeTerm(c *types.Interface) types.Type {
 func mentionsTypeParam(typ types.Type, n int) bool {
 	used := make([]bool, n)
 	collectTypeParams(typ, used, make(map[types.Type]bool))
+
 	return slices.Contains(used, true)
 }
 
@@ -184,16 +211,20 @@ func mentionsTypeParam(typ types.Type, n int) bool {
 // markers; it is nil for a non-generic struct.
 func computeLayout(name string, st, display *types.Struct, assumed []string, s common.Sizes) common.Layout {
 	nf := st.NumFields()
+
 	vars := make([]*types.Var, nf)
 	for i := range nf {
 		vars[i] = st.Field(i)
 	}
+
 	offsets := s.Offsetsof(vars)
 	total := s.Sizeof(st)
 	align := s.Alignof(st)
 
 	fields := make([]common.LayoutField, nf)
+
 	var totalPad int64
+
 	for i := range nf {
 		fsize := s.Sizeof(vars[i].Type())
 		dv := display.Field(i) // origin field: drives the rendered type + marker
@@ -208,16 +239,20 @@ func computeLayout(name string, st, display *types.Struct, assumed []string, s c
 			Align:    s.Alignof(vars[i].Type()),
 		}
 		end := offsets[i] + fsize
+
 		next := total
 		if i+1 < nf {
 			next = offsets[i+1]
 		}
+
 		if next > end {
 			lf.Padding = next - end
 		}
+
 		totalPad += lf.Padding
 		fields[i] = lf
 	}
+
 	return common.Layout{Name: name, Total: total, Align: align, Padding: totalPad, Fields: fields}
 }
 
@@ -229,14 +264,17 @@ func fieldAssume(typ types.Type, assumed []string) string {
 	if len(assumed) == 0 {
 		return ""
 	}
+
 	used := make([]bool, len(assumed))
 	collectTypeParams(typ, used, make(map[types.Type]bool))
 	parts := make([]string, 0, len(assumed))
+
 	for i, on := range used {
 		if on {
 			parts = append(parts, assumed[i])
 		}
 	}
+
 	return strings.Join(parts, ", ")
 }
 
@@ -248,10 +286,12 @@ func collectTypeParams(typ types.Type, used []bool, seen map[types.Type]bool) {
 	if typ == nil {
 		return
 	}
+
 	typ = types.Unalias(typ)
 	if seen[typ] {
 		return
 	}
+
 	seen[typ] = true
 	switch t := typ.(type) {
 	case *types.TypeParam:
@@ -265,22 +305,23 @@ func collectTypeParams(typ types.Type, used []bool, seen map[types.Type]bool) {
 		collectTypeParams(t.Elem(), used, seen)
 	case *types.Named:
 		targs := t.TypeArgs()
-		for i := range targs.Len() {
-			collectTypeParams(targs.At(i), used, seen)
+		for t := range targs.Types() {
+			collectTypeParams(t, used, seen)
 		}
 	case *types.Struct:
-		for i := range t.NumFields() {
-			collectTypeParams(t.Field(i).Type(), used, seen)
+		for field := range t.Fields() {
+			collectTypeParams(field.Type(), used, seen)
 		}
 	case *types.Signature:
 		collectTupleTypeParams(t.Params(), used, seen)
 		collectTupleTypeParams(t.Results(), used, seen)
 	case *types.Interface:
-		for i := range t.NumExplicitMethods() {
-			collectTypeParams(t.ExplicitMethod(i).Type(), used, seen)
+		for method := range t.ExplicitMethods() {
+			collectTypeParams(method.Type(), used, seen)
 		}
-		for i := range t.NumEmbeddeds() {
-			collectTypeParams(t.EmbeddedType(i), used, seen)
+
+		for etyp := range t.EmbeddedTypes() {
+			collectTypeParams(etyp, used, seen)
 		}
 	}
 }
@@ -291,17 +332,20 @@ func collectTupleTypeParams(tup *types.Tuple, used []bool, seen map[types.Type]b
 	if tup == nil {
 		return
 	}
-	for i := range tup.Len() {
-		collectTypeParams(tup.At(i).Type(), used, seen)
+
+	for v := range tup.Variables() {
+		collectTypeParams(v.Type(), used, seen)
 	}
 }
 
 func qualifierForLayout(v *types.Var) types.Qualifier {
 	home := v.Pkg()
+
 	return func(p *types.Package) string {
 		if p == home {
 			return ""
 		}
+
 		return p.Name()
 	}
 }

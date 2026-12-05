@@ -71,18 +71,23 @@ func TestLoadTestsFlag(t *testing.T) {
 	targetsWithTests, err := loader.New(true).Load("./...")
 	require.NoError(t, err)
 	require.NotEmpty(t, targetsWithTests)
+
 	foundInTest := false
+
 	for _, tgt := range targetsWithTests {
 		if tgt.Types != nil && tgt.Types.Scope().Lookup("InTest") != nil {
 			foundInTest = true
+
 			break
 		}
 	}
+
 	assert.True(t, foundInTest, "InTest should be visible when tests=true")
 
 	// With tests=false, InTest should not appear in any target.
 	targetsWithoutTests, err := loader.New(false).Load("./...")
 	require.NoError(t, err)
+
 	for _, tgt := range targetsWithoutTests {
 		if tgt.Types != nil {
 			assert.Nil(t, tgt.Types.Scope().Lookup("InTest"), "InTest should not be visible when tests=false")
@@ -96,21 +101,26 @@ func writeModule(t *testing.T, files map[string]string) string {
 	t.Helper()
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module example.com/sample\n\ngo 1.27\n"), 0o644))
+
 	for name, src := range files {
 		require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(src), 0o644))
 	}
+
 	t.Chdir(dir)
+
 	return dir
 }
 
 // countDefs returns how many loaded targets define the named type.
 func countDefs(targets []common.Target, name string) int {
 	n := 0
+
 	for _, tgt := range targets {
 		if tgt.Types != nil && tgt.Types.Scope().Lookup(name) != nil {
 			n++
 		}
 	}
+
 	return n
 }
 

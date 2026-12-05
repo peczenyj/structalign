@@ -41,19 +41,24 @@ func (s Style) render(text string) string {
 	if s == (Style{}) {
 		return text
 	}
+
 	st := ansi.NewStyle()
 	if s.bold {
 		st = st.Bold()
 	}
+
 	if s.faint {
 		st = st.Faint()
 	}
+
 	if s.reverse {
 		st = st.Reverse(true)
 	}
+
 	if s.fg != nil {
 		st = st.ForegroundColor(s.fg)
 	}
+
 	return st.String() + text + sgrReset
 }
 
@@ -96,6 +101,7 @@ func (p *Printer) err() io.Writer {
 	if p.Err != nil {
 		return p.Err
 	}
+
 	return os.Stderr
 }
 
@@ -104,6 +110,7 @@ func (p *Printer) theme() Theme {
 	if (p.Theme == Theme{}) {
 		return DefaultTheme()
 	}
+
 	return p.Theme
 }
 
@@ -112,6 +119,7 @@ func (p *Printer) RenderFindings(findings []common.Finding, style common.DiffSty
 	for _, f := range findings {
 		p.renderFinding(f, style)
 	}
+
 	return len(findings)
 }
 
@@ -120,13 +128,14 @@ func (p *Printer) RenderLayouts(layouts []common.Layout, verbose, keepTags bool)
 	for _, l := range layouts {
 		p.renderLayout(l, verbose, keepTags)
 	}
+
 	return len(layouts)
 }
 
 // RenderSummary writes a one-line diff-mode summary to Out. The "Summary:"
 // label is bold when color is on; counts are pluralized.
 func (p *Printer) RenderSummary(structs int, bytesSaved int64) {
-	fmt.Fprintf(p.Out, "%s %d %s affected, %d %s saved total\n", //nolint:errcheck
+	fmt.Fprintf(p.Out, "%s %d %s affected, %d %s saved total\n",
 		p.paint(p.theme().Label, "Summary:"),
 		structs, plural(int64(structs), "struct", "structs"),
 		bytesSaved, plural(bytesSaved, "byte", "bytes"))
@@ -137,29 +146,34 @@ func plural(n int64, one, many string) string {
 	if n == 1 {
 		return one
 	}
+
 	return many
 }
 
 func (p *Printer) renderFinding(f common.Finding, style common.DiffStyle) {
 	loc := f.Fset.Position(f.Pos)
 	file := relPath(loc.Filename)
+
 	var header string
 	if f.Name != "" {
 		header = fmt.Sprintf("%s:%d:%d: %s: %s", file, loc.Line, loc.Column, f.Name, f.Message)
 	} else {
 		header = fmt.Sprintf("%s:%d:%d: %s", file, loc.Line, loc.Column, f.Message)
 	}
+
 	if f.OldSize > 0 && f.NewSize > 0 && f.NewSize < f.OldSize {
 		saved := f.OldSize - f.NewSize
 		pct := float64(saved) / float64(f.OldSize) * 100
 		// Surface the absolute bytes saved (the -threshold unit) next to the percentage.
 		header += fmt.Sprintf(", saving %d %s (%02.2f%% smaller)", saved, plural(saved, "byte", "bytes"), pct)
 	}
-	fmt.Fprintln(p.Out, p.paint(p.theme().Header, header)) //nolint:errcheck
+
+	fmt.Fprintln(p.Out, p.paint(p.theme().Header, header))
 
 	if f.Original == "" || f.Proposed == "" {
-		fmt.Fprintln(p.Out, "  (no suggested fix produced)") //nolint:errcheck
-		fmt.Fprintln(p.Out)                                  //nolint:errcheck
+		fmt.Fprintln(p.Out, "  (no suggested fix produced)")
+		fmt.Fprintln(p.Out)
+
 		return
 	}
 
@@ -171,28 +185,30 @@ func (p *Printer) renderFinding(f common.Finding, style common.DiffStyle) {
 	switch style {
 	case common.DiffNone:
 		// just the proposed struct
-		fmt.Fprintln(p.Out, indent(prop, "  ")) //nolint:errcheck
+		fmt.Fprintln(p.Out, indent(prop, "  "))
 	case common.DiffSide:
 		p.renderSideBySide(orig, prop)
 	default: // unified
 		p.renderUnified(orig, prop)
 	}
-	fmt.Fprintln(p.Out) //nolint:errcheck
+
+	fmt.Fprintln(p.Out)
 }
 
 func (p *Printer) renderUnified(a, b string) {
 	th := p.theme()
 	al := strings.Split(a, "\n")
 	bl := strings.Split(b, "\n")
+
 	ops := textdiff.Lines(al, bl)
 	for _, op := range ops {
 		switch op.Kind {
 		case textdiff.Equal:
-			fmt.Fprintf(p.Out, "  %s\n", op.Text) //nolint:errcheck
+			fmt.Fprintf(p.Out, "  %s\n", op.Text)
 		case textdiff.Del:
-			fmt.Fprintln(p.Out, p.paint(th.Removed, "- "+op.Text)) //nolint:errcheck
+			fmt.Fprintln(p.Out, p.paint(th.Removed, "- "+op.Text))
 		case textdiff.Add:
-			fmt.Fprintln(p.Out, p.paint(th.Added, "+ "+op.Text)) //nolint:errcheck
+			fmt.Fprintln(p.Out, p.paint(th.Added, "+ "+op.Text))
 		}
 	}
 }
@@ -208,7 +224,9 @@ func (p *Printer) renderSideBySide(a, b string) {
 		l, r   string
 		lc, rc Style
 	}
+
 	var rows []row
+
 	i := 0
 	for i < len(ops) {
 		op := ops[i]
@@ -223,20 +241,26 @@ func (p *Printer) renderSideBySide(a, b string) {
 				dels = append(dels, ops[i].Text)
 				i++
 			}
+
 			for i < len(ops) && ops[i].Kind == textdiff.Add {
 				adds = append(adds, ops[i].Text)
 				i++
 			}
+
 			n := max(len(dels), len(adds))
 			for k := range n {
-				var l, r string
-				var lc, rc Style
+				var (
+					l, r   string
+					lc, rc Style
+				)
 				if k < len(dels) {
 					l, lc = dels[k], th.Removed
 				}
+
 				if k < len(adds) {
 					r, rc = adds[k], th.Added
 				}
+
 				rows = append(rows, row{l, r, lc, rc})
 			}
 		case textdiff.Add:
@@ -254,22 +278,26 @@ func (p *Printer) renderSideBySide(a, b string) {
 	// mirrors sep as "─┼─" so the ┼ lands directly under every │.
 	// Pad the header text manually (not via %-*s) so it stays correct even
 	// when paint wraps it in ANSI escapes, which %-*s would miscount.
-	fmt.Fprintf(p.Out, "  %s%s%s\n", //nolint:errcheck
+	fmt.Fprintf(p.Out, "  %s%s%s\n",
 		p.paint(th.Meta, truncPad("current", width)),
 		sep,
 		p.paint(th.Meta, "proposed"))
-	fmt.Fprintf(p.Out, "  %s\n", p.paint(th.Meta, //nolint:errcheck
+	fmt.Fprintf(p.Out, "  %s\n", p.paint(th.Meta,
 		strings.Repeat("─", width)+"─┼─"+strings.Repeat("─", width)))
+
 	for _, r := range rows {
 		left := truncPad(r.l, width)
+
 		right := truncPad(r.r, width)
 		if r.lc != (Style{}) {
 			left = p.paint(r.lc, left)
 		}
+
 		if r.rc != (Style{}) {
 			right = p.paint(r.rc, right)
 		}
-		fmt.Fprintf(p.Out, "  %s%s%s\n", left, sep, right) //nolint:errcheck
+
+		fmt.Fprintf(p.Out, "  %s%s%s\n", left, sep, right)
 	}
 }
 
@@ -280,14 +308,17 @@ func (p *Printer) renderLayout(l common.Layout, verbose, keepTags bool) {
 	// declaration.
 	decls := make([]string, len(l.Fields))
 	declWidth := 0
+
 	for i, f := range l.Fields {
 		decls[i] = f.Name + " " + f.Type
 		if f.Embedded {
 			decls[i] = f.Type
 		}
+
 		if keepTags && f.Tag != "" {
 			decls[i] += " `" + f.Tag + "`"
 		}
+
 		if len(decls[i]) > declWidth {
 			declWidth = len(decls[i])
 		}
@@ -296,36 +327,42 @@ func (p *Printer) renderLayout(l common.Layout, verbose, keepTags bool) {
 
 	// Optional caveat (e.g. the generic-type disclaimer) above the declaration.
 	if l.Note != "" {
-		fmt.Fprintln(p.Out, p.paint(th.Meta, "// "+l.Note)) //nolint:errcheck
+		fmt.Fprintln(p.Out, p.paint(th.Meta, "// "+l.Note))
 	}
 
 	// Header: the struct opening line carries size/align/padding.
 	header := fmt.Sprintf("type %s%s struct { // size: %d, align: %d, padding: %d",
 		l.Name, l.TypeParams, l.Total, l.Align, l.Padding)
-	fmt.Fprintln(p.Out, p.paint(th.Header, header)) //nolint:errcheck
+	fmt.Fprintln(p.Out, p.paint(th.Header, header))
 
 	comments, commentWidth := layoutComments(l.Fields, verbose)
 
 	for i, f := range l.Fields {
 		comment := comments[i]
+
 		rendered := comment
 		if !verbose && f.Padding > 0 {
 			rendered = p.paint(th.Padding, comment)
 		}
+
 		line := fmt.Sprintf("\t%-*s // %s", declWidth, decls[i], rendered)
+
 		if f.Assume != "" {
 			pad := strings.Repeat(" ", commentWidth-len(comment))
 			line += pad + "   " + p.paint(th.Meta, "-- assume "+f.Assume)
 		}
-		fmt.Fprintln(p.Out, line) //nolint:errcheck
+
+		fmt.Fprintln(p.Out, line)
+
 		if verbose && f.Padding > 0 {
 			// Field line carries no padding; padding gets its own `_` line.
 			pad := fmt.Sprintf("\t%-*s // %d byte padding", declWidth, "_", f.Padding)
-			fmt.Fprintln(p.Out, p.paint(th.Padding, pad)) //nolint:errcheck
+			fmt.Fprintln(p.Out, p.paint(th.Padding, pad))
 		}
 	}
-	fmt.Fprintln(p.Out, "}") //nolint:errcheck
-	fmt.Fprintln(p.Out)      //nolint:errcheck
+
+	fmt.Fprintln(p.Out, "}")
+	fmt.Fprintln(p.Out)
 }
 
 // layoutComments builds the plain (un-colored) comment text for each field line
@@ -339,11 +376,13 @@ func layoutComments(fields []common.LayoutField, verbose bool) (comments []strin
 		if !verbose && f.Padding > 0 {
 			c += fmt.Sprintf(", padding: %d", f.Padding)
 		}
+
 		comments[i] = c
 		if len(c) > width {
 			width = len(c)
 		}
 	}
+
 	return comments, width
 }
 
@@ -353,8 +392,10 @@ func indent(s, pad string) string {
 		if i == len(lines)-1 && l == "" {
 			break
 		}
+
 		lines[i] = pad + l
 	}
+
 	return strings.Join(lines, "\n")
 }
 
@@ -366,14 +407,17 @@ func withTypeName(src, name string) string {
 	if name == "" {
 		return src
 	}
+
 	first, rest, _ := strings.Cut(src, "\n")
 	if !strings.HasPrefix(first, "struct {") {
 		return src
 	}
+
 	first = "type " + name + " " + first
 	if rest == "" {
 		return first
 	}
+
 	return first + "\n" + rest
 }
 
@@ -391,6 +435,7 @@ func truncPad(s string, w int) string {
 	if w <= 0 {
 		return ""
 	}
+
 	w = min(w, maxColWidth)
 	// expand tabs to 4 spaces for stable columns
 	s = strings.ReplaceAll(s, "\t", "    ")
@@ -406,6 +451,7 @@ func (p *Printer) paint(role Style, s string) string {
 	if !p.Color {
 		return s
 	}
+
 	return role.render(s)
 }
 
@@ -417,9 +463,11 @@ func relPath(name string) string {
 	if err != nil {
 		return name
 	}
+
 	rel, err := filepath.Rel(wd, name)
 	if err != nil || strings.HasPrefix(rel, "..") {
 		return name
 	}
+
 	return rel
 }

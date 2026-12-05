@@ -26,6 +26,7 @@ func makeCachePadStruct(t *testing.T) *types.Struct {
 		nil)
 	padField := types.NewField(token.NoPos, cpuPkg, "_", named, false)
 	int64Field := types.NewField(token.NoPos, nil, "A", types.Typ[types.Int64], false)
+
 	return types.NewStruct([]*types.Var{int64Field, padField}, nil)
 }
 

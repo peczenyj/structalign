@@ -53,6 +53,7 @@ func TestRenderUnified(t *testing.T) {
 	require.NoError(t, err)
 
 	var buf bytes.Buffer
+
 	p := &ui.Printer{Out: &buf, Color: false, Width: 28}
 	require.Equal(t, 1, p.RenderFindings(findings, common.DiffUnified))
 
@@ -76,10 +77,12 @@ func TestGoldenRendering(t *testing.T) {
 	}{
 		{"diff_unified_mixed", "diff_unified_mixed.golden", func(p *ui.Printer) int {
 			f, _ := al.Findings(tgt, common.Options{Patterns: []string{"Mixed"}})
+
 			return p.RenderFindings(f, common.DiffUnified)
 		}},
 		{"diff_side_mixed", "diff_side_mixed.golden", func(p *ui.Printer) int {
 			f, _ := al.Findings(tgt, common.Options{Patterns: []string{"Mixed"}})
+
 			return p.RenderFindings(f, common.DiffSide)
 		}},
 		{"inspect_mixed", "inspect_mixed.golden", func(p *ui.Printer) int {
@@ -95,6 +98,7 @@ func TestGoldenRendering(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			var buf bytes.Buffer
+
 			p := &ui.Printer{Out: &buf, Color: false, Width: 28}
 			require.NotZero(t, tc.render(p), "expected output")
 			compareGolden(t, filepath.Join(testdataDir, tc.golden), buf.Bytes())
@@ -104,11 +108,14 @@ func TestGoldenRendering(t *testing.T) {
 
 func compareGolden(t *testing.T, path string, got []byte) {
 	t.Helper()
+
 	if *update {
 		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
 		require.NoError(t, os.WriteFile(path, got, 0o644))
+
 		return
 	}
+
 	want, err := os.ReadFile(path)
 	require.NoError(t, err, "missing golden (run: go test ./internal/ui/ -update)")
 	assert.Equal(t, string(want), string(got))

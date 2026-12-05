@@ -19,6 +19,7 @@ func TestTypeParamNames(t *testing.T) {
 
 	lookup := func(name string) *types.TypeName {
 		tn, _ := tgt.Types.Scope().Lookup(name).(*types.TypeName)
+
 		return tn
 	}
 

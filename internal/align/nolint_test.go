@@ -54,6 +54,7 @@ func findingNames(fs []common.Finding) map[string]bool {
 	for _, f := range fs {
 		m[f.Name] = true
 	}
+
 	return m
 }
 
@@ -64,6 +65,7 @@ func TestFindingsRespectNolintByDefault(t *testing.T) {
 		NolintLinters: []string{"fieldalignment"},
 	})
 	require.NoError(t, err)
+
 	names := findingNames(fs)
 	assert.False(t, names["Suppressed"], "//nolint:fieldalignment must suppress")
 	assert.True(t, names["Visible"], "unmarked struct stays")
@@ -76,6 +78,7 @@ func TestFindingsShowNolint(t *testing.T) {
 	tgt := testutil.Target(t, nolintSrc)
 	fs, err := align.New().Findings(tgt, common.Options{RespectNolint: false})
 	require.NoError(t, err)
+
 	names := findingNames(fs)
 	assert.True(t, names["Suppressed"], "respect off => suppressed struct reappears")
 	assert.True(t, names["Trailing"], "respect off => bare-nolint struct reappears")
@@ -89,6 +92,7 @@ func TestFindingsNolintLintersConfigurable(t *testing.T) {
 		NolintLinters: []string{"betteralign"},
 	})
 	require.NoError(t, err)
+
 	names := findingNames(fs)
 	assert.True(t, names["Suppressed"], "fieldalignment token not in the configured set => not suppressed")
 	assert.False(t, names["Trailing"], "bare //nolint is always honored regardless of the configured set")

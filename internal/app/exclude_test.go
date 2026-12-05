@@ -11,6 +11,7 @@ import (
 
 func TestRunInvalidExcludeRegexp(t *testing.T) {
 	var out, errb bytes.Buffer
+
 	a := &app.App{Stdout: &out, Stderr: &errb}
 	// A malformed -exclude regexp fails fast (before loading), exit 2.
 	code := a.Run([]string{"-exclude=[", "pkg"})

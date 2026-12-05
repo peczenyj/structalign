@@ -21,6 +21,7 @@ func TestNew(t *testing.T) {
 
 func TestRunNoArgsExitsTwo(t *testing.T) {
 	var out, errb bytes.Buffer
+
 	a := &app.App{Stdout: &out, Stderr: &errb}
 	assert.Equal(t, 2, a.Run(nil), "no packages -> usage error, exit 2")
 	assert.Contains(t, errb.String(), "usage:")

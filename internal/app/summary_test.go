@@ -19,12 +19,15 @@ func summaryApp(t *testing.T, tgts []common.Target, out, errb *bytes.Buffer) *ap
 	t.Helper()
 	ml := mocks.NewLoader(t)
 	ml.EXPECT().Load(mock.Anything).Return(tgts, nil)
+
 	return &app.App{Loader: ml, Aligner: align.New(), Inspector: layout.New(), Stdout: out, Stderr: errb}
 }
 
 func TestRunSummaryPrintsLine(t *testing.T) {
 	tgt := testutil.Target(t, src)
+
 	var out, errb bytes.Buffer
+
 	a := summaryApp(t, []common.Target{tgt}, &out, &errb)
 	code := a.Run([]string{"-summary", "-type=Mixed", "pkg"})
 	assert.Equal(t, 1, code)
@@ -34,8 +37,11 @@ func TestRunSummaryPrintsLine(t *testing.T) {
 
 func TestRunSummaryZeroFindings(t *testing.T) {
 	const aligned = "package sample\n\ntype Good struct {\n\tB int64\n\tA bool\n}\n"
+
 	tgt := testutil.Target(t, aligned)
+
 	var out, errb bytes.Buffer
+
 	a := summaryApp(t, []common.Target{tgt}, &out, &errb)
 	code := a.Run([]string{"-summary", "-type=Good", "pkg"})
 	assert.Equal(t, 0, code)
@@ -45,15 +51,20 @@ func TestRunSummaryZeroFindings(t *testing.T) {
 
 func TestRunNoSummaryByDefault(t *testing.T) {
 	tgt := testutil.Target(t, src)
+
 	var out, errb bytes.Buffer
+
 	a := summaryApp(t, []common.Target{tgt}, &out, &errb)
 	_ = a.Run([]string{"-type=Mixed", "pkg"})
+
 	assert.NotContains(t, out.String(), "Summary:")
 }
 
 func TestRunInspectIgnoresSummary(t *testing.T) {
 	tgt := testutil.Target(t, src)
+
 	var out, errb bytes.Buffer
+
 	a := summaryApp(t, []common.Target{tgt}, &out, &errb)
 	code := a.Run([]string{"-inspect", "-summary", "-type=Mixed", "pkg"})
 	assert.Equal(t, 0, code)

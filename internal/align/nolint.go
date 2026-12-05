@@ -26,11 +26,13 @@ func (info nolintInfo) suppressed(linters []string) bool {
 	if info.bare {
 		return true
 	}
+
 	for _, l := range linters {
 		if _, ok := info.tokens[l]; ok {
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -44,16 +46,19 @@ func (info nolintInfo) with(other nolintInfo) nolintInfo {
 	if other.empty() {
 		return info
 	}
+
 	out := nolintInfo{bare: info.bare || other.bare}
 	if len(info.tokens)+len(other.tokens) > 0 {
 		out.tokens = make(map[string]struct{}, len(info.tokens)+len(other.tokens))
 		for tok := range info.tokens {
 			out.tokens[tok] = struct{}{}
 		}
+
 		for tok := range other.tokens {
 			out.tokens[tok] = struct{}{}
 		}
 	}
+
 	return out
 }
 
@@ -73,6 +78,7 @@ func nolintIndex(files []*ast.File, fset *token.FileSet) map[token.Pos]nolintInf
 		// Directives keyed by source line, from every comment in the file —
 		// used to catch a trailing directive on a struct's opening line.
 		byLine := make(map[int]nolintInfo)
+
 		for _, cg := range f.Comments {
 			for _, c := range cg.List {
 				line := fset.Position(c.Pos()).Line
@@ -81,9 +87,11 @@ func nolintIndex(files []*ast.File, fset *token.FileSet) map[token.Pos]nolintInf
 				byLine[line] = info
 			}
 		}
+
 		w := nolintWalker{fset: fset, byLine: byLine, index: index}
 		w.walk(f, nolintInfo{})
 	}
+
 	return index
 }
 
@@ -101,6 +109,7 @@ type nolintWalker struct {
 func (w nolintWalker) walk(root ast.Node, inherited nolintInfo) {
 	ast.Inspect(root, func(n ast.Node) bool {
 		var docs []*ast.CommentGroup
+
 		switch x := n.(type) {
 		case *ast.FuncDecl:
 			docs = []*ast.CommentGroup{x.Doc}
@@ -114,23 +123,31 @@ func (w nolintWalker) walk(root ast.Node, inherited nolintInfo) {
 			docs = []*ast.CommentGroup{x.Doc, x.Comment}
 		case *ast.StructType:
 			line := w.byLine[w.fset.Position(x.Pos()).Line]
+
 			info := inherited.with(line)
 			if !info.empty() {
 				w.index[x.Pos()] = info
 			}
+
 			if n != root && !line.empty() {
 				w.walk(x, info) // nested structs inherit the opening-line directive
+
 				return false
 			}
+
 			return true
 		}
+
 		if n == root || docs == nil {
 			return true
 		}
+
 		if info := collectNolint(docs...); !info.empty() {
 			w.walk(n, inherited.with(info))
+
 			return false
 		}
+
 		return true
 	})
 }
@@ -138,14 +155,17 @@ func (w nolintWalker) walk(root ast.Node, inherited nolintInfo) {
 // collectNolint scans the given comment groups for //nolint directives.
 func collectNolint(groups ...*ast.CommentGroup) nolintInfo {
 	var info nolintInfo
+
 	for _, g := range groups {
 		if g == nil {
 			continue
 		}
+
 		for _, c := range g.List {
 			parseNolint(c.Text, &info)
 		}
 	}
+
 	return info
 }
 
@@ -168,22 +188,28 @@ func parseNolint(text string, info *nolintInfo) {
 			ln = strings.TrimSpace(ln)
 			lines[i] = strings.TrimPrefix(ln, "*")
 		}
+
 		text = strings.Join(lines, " ")
 	default:
 		return
 	}
+
 	m := directiveRE.FindStringSubmatch(strings.TrimSpace(text))
 	if m == nil {
 		return
 	}
+
 	if m[1] == "" {
 		info.bare = true
+
 		return
 	}
+
 	for tok := range strings.SplitSeq(m[1], ",") {
 		if info.tokens == nil {
 			info.tokens = make(map[string]struct{})
 		}
+
 		info.tokens[strings.TrimSpace(tok)] = struct{}{}
 	}
 }

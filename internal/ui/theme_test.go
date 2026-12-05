@@ -27,7 +27,9 @@ func TestThemeByNameUnknown(t *testing.T) {
 func TestPrinterUsesSetTheme(t *testing.T) {
 	cga, ok := ui.ThemeByName("cga")
 	assert.True(t, ok)
+
 	var buf bytes.Buffer
+
 	p := &ui.Printer{Out: &buf, Color: true, Theme: cga}
 	p.RenderSummary(1, 8)
 	assert.Contains(t, buf.String(), "\x1b[1;97m", "cga Label (bold bright white) should be used")

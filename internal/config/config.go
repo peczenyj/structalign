@@ -4,6 +4,7 @@ package config
 
 import (
 	"bufio"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,6 +14,7 @@ import (
 // e.g. "skip-cache-padded" -> "STRUCTALIGN_SKIP_CACHE_PADDED".
 func EnvName(flagName string) string {
 	name := strings.ReplaceAll(flagName, "-", "_")
+
 	return "STRUCTALIGN_" + strings.ToUpper(name)
 }
 
@@ -36,14 +38,13 @@ func Load(home, cwd string) map[string]string {
 }
 
 func merge(dst, src map[string]string) {
-	for k, v := range src {
-		dst[k] = v
-	}
+	maps.Copy(dst, src)
 }
 
 // parseRC reads a key = value file, ignoring # comments and blank lines.
 func parseRC(path string) map[string]string {
 	kv := make(map[string]string)
+
 	f, err := os.Open(path)
 	if err != nil {
 		return kv
@@ -64,10 +65,12 @@ func parseRC(path string) map[string]string {
 		}
 
 		k := strings.TrimSpace(parts[0])
+
 		v := strings.TrimSpace(parts[1])
 		if k != "" {
 			kv[k] = v
 		}
 	}
+
 	return kv
 }

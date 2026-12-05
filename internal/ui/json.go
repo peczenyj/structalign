@@ -69,6 +69,7 @@ func (p *Printer) RenderJSON(version string, inspect bool, findings []common.Fin
 
 	if inspect {
 		doc.Mode = "inspect"
+
 		doc.Layouts = make([]jsonLayout, len(layouts))
 		for i, l := range layouts {
 			doc.Layouts[i] = jsonLayout{
@@ -86,6 +87,7 @@ func (p *Printer) RenderJSON(version string, inspect bool, findings []common.Fin
 				if !keepTags {
 					tag = ""
 				}
+
 				doc.Layouts[i].Fields[j] = jsonLayoutField{
 					Name:     f.Name,
 					Type:     f.Type,
@@ -102,13 +104,12 @@ func (p *Printer) RenderJSON(version string, inspect bool, findings []common.Fin
 	} else {
 		doc.Mode = "diff"
 		doc.Findings = make([]jsonFinding, len(findings))
+
 		var totalSaved int64
+
 		for i, f := range findings {
 			pos := f.Fset.Position(f.Pos)
-			saved := f.OldSize - f.NewSize
-			if saved < 0 {
-				saved = 0
-			}
+			saved := max(f.OldSize-f.NewSize, 0)
 			totalSaved += saved
 			doc.Findings[i] = jsonFinding{
 				Package:    f.Package,
@@ -125,6 +126,7 @@ func (p *Printer) RenderJSON(version string, inspect bool, findings []common.Fin
 				Proposed:   f.Proposed,
 			}
 		}
+
 		doc.Summary = &jsonSummary{
 			StructsAffected: len(findings),
 			BytesSaved:      totalSaved,
@@ -133,6 +135,7 @@ func (p *Printer) RenderJSON(version string, inspect bool, findings []common.Fin
 
 	enc := json.NewEncoder(p.Out)
 	enc.SetIndent("", "  ")
+
 	if err := enc.Encode(doc); err != nil {
 		fmt.Fprintf(p.err(), "structalign: json encode: %v\n", err)
 	}

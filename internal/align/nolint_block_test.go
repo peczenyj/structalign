@@ -20,6 +20,7 @@ type Block struct {
 	C bool
 }
 `
+
 	tgt := testutil.Target(t, src)
 
 	fs, err := align.New().Findings(tgt, common.Options{
@@ -29,11 +30,13 @@ type Block struct {
 	require.NoError(t, err)
 
 	found := false
+
 	for _, f := range fs {
 		if f.Name == "Block" {
 			found = true
 		}
 	}
+
 	assert.False(t, found, "nolint in block comment should suppress")
 }
 
@@ -49,6 +52,7 @@ type (
 	Normal int
 )
 `
+
 	tgt := testutil.Target(t, src)
 	fs, err := align.New().Findings(tgt, common.Options{RespectNolint: true})
 	require.NoError(t, err)
@@ -60,6 +64,7 @@ type (
 
 func TestFindingsNolintEmptyGroup(t *testing.T) {
 	const src = "package sample\ntype ()\n"
+
 	tgt := testutil.Target(t, src)
 	_, _ = align.New().Findings(tgt, common.Options{RespectNolint: true})
 }

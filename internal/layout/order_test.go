@@ -19,11 +19,13 @@ func TestLayoutsSameNameInSourceOrder(t *testing.T) {
 	for range 20 {
 		got := layout.New().Layouts(tgt, common.Options{Patterns: []string{"T"}})
 		require.Len(t, got, 4)
+
 		names := make([]string, len(got))
 		for i, l := range got {
 			require.Len(t, l.Fields, 1)
 			names[i] = l.Fields[0].Name
 		}
+
 		require.Equal(t, []string{"pkg", "a", "b", "c"}, names)
 	}
 }

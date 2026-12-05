@@ -10,11 +10,13 @@ import (
 // SplitCSV splits a comma-separated list, trimming spaces and dropping empties.
 func SplitCSV(s string) []string {
 	var out []string
+
 	for p := range strings.SplitSeq(s, ",") {
 		if p = strings.TrimSpace(p); p != "" {
 			out = append(out, p)
 		}
 	}
+
 	return out
 }
 
@@ -31,10 +33,12 @@ func MatchAny(patterns []string, name string) bool {
 	if name == "" {
 		return false
 	}
+
 	for _, p := range patterns {
 		if ok, err := path.Match(p, name); err == nil && ok {
 			return true
 		}
 	}
+
 	return false
 }

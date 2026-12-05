@@ -19,6 +19,7 @@ func TestRunLayeredConfig(t *testing.T) {
 	tmp := t.TempDir()
 	home := filepath.Join(tmp, "home")
 	cwd := filepath.Join(tmp, "cwd")
+
 	require.NoError(t, os.Mkdir(home, 0o755))
 	require.NoError(t, os.Mkdir(cwd, 0o755))
 
@@ -46,6 +47,7 @@ func TestRunLayeredConfig(t *testing.T) {
 	// Actually, we can check if it warns on invalid values from these layers.
 
 	var out, errb bytes.Buffer
+
 	ml := &mocks.Loader{}
 	ma := &mocks.Aligner{}
 	a := &app.App{Loader: ml, Aligner: ma, Stdout: &out, Stderr: &errb}
@@ -91,6 +93,7 @@ func TestRunRCUnknownKeys(t *testing.T) {
 
 	cwd := filepath.Join(tmp, "cwd")
 	require.NoError(t, os.Mkdir(cwd, 0o755))
+
 	oldCWD, err := os.Getwd()
 	require.NoError(t, err)
 	require.NoError(t, os.Chdir(cwd))
@@ -101,12 +104,15 @@ func TestRunRCUnknownKeys(t *testing.T) {
 		require.NoError(t, os.WriteFile(filepath.Join(cwd, ".structalignrc"), []byte(rc), 0o644))
 
 		var out, errb bytes.Buffer
+
 		ml := &mocks.Loader{}
 		ma := &mocks.Aligner{}
+
 		ml.On("Load", "pkg").Return([]common.Target{{PkgPath: "pkg"}}, nil)
 		ma.On("Findings", mock.Anything, mock.Anything).Return(nil, nil)
 		a := &app.App{Loader: ml, Aligner: ma, Stdout: &out, Stderr: &errb}
 		a.Run([]string{"pkg"})
+
 		return errb.String()
 	}
 

@@ -33,11 +33,13 @@ func resolveVersion() string {
 	if version != "dev" {
 		return version
 	}
+
 	if info, ok := debug.ReadBuildInfo(); ok {
 		if v := info.Main.Version; v != "" && v != "(devel)" {
 			return v
 		}
 	}
+
 	return version
 }
 
@@ -89,6 +91,7 @@ func savings(f common.Finding) int64 {
 	if f.OldSize > 0 && f.NewSize > 0 && f.NewSize < f.OldSize {
 		return f.OldSize - f.NewSize
 	}
+
 	return 0
 }
 
@@ -98,8 +101,10 @@ func savings(f common.Finding) int64 {
 //nolint:gocyclo // orchestration naturally accumulates branches; splitting further would obscure the flow
 func (a *App) Run(args []string) int {
 	var opt options
+
 	fs := flag.NewFlagSet("structalign", flag.ContinueOnError)
 	fs.SetOutput(a.Stderr)
+
 	opt.diff = common.DiffUnified // zero value is DiffUnified; set for clarity
 	fs.Var(&opt.diff, "diff", fmt.Sprintf("diff style: %s (default %q)", opt.diff.Type(), opt.diff.String()))
 	opt.format = common.FormatText // zero value is FormatText; set for clarity
@@ -153,9 +158,11 @@ func (a *App) Run(args []string) int {
 		if arg == "--" {
 			break
 		}
+
 		if arg == "-fix" || arg == "--fix" {
 			fmt.Fprintln(a.Stderr, "structalign: sorry, I don't do -fix — I only print the reordering, never touch your files.")
 			fmt.Fprintln(a.Stderr, "For an in-place rewrite, use fieldalignment -fix.")
+
 			return 2
 		}
 	}
@@ -171,6 +178,7 @@ func (a *App) Run(args []string) int {
 	// Apply configuration layers as defaults.
 	if !noRC {
 		home, _ := os.UserHomeDir()
+
 		cwd, _ := os.Getwd()
 		for k, v := range config.Load(home, cwd) {
 			// Silently ignore keys that don't map to a flag: this covers the
@@ -180,6 +188,7 @@ func (a *App) Run(args []string) int {
 			if fs.Lookup(k) == nil {
 				continue
 			}
+
 			if err := setLayer(fs, k, v); err != nil {
 				fmt.Fprintf(a.Stderr, "structalign: config: %s: %v\n", k, err)
 			}
@@ -198,18 +207,23 @@ func (a *App) Run(args []string) int {
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
+
 	if opt.showVersion {
 		fmt.Fprintln(a.Stdout, resolveVersion())
+
 		return 0
 	}
+
 	if fs.NArg() == 0 {
 		fs.Usage()
+
 		return 2
 	}
 
 	excludeRE, err := regexp.Compile(opt.exclude)
 	if err != nil {
 		fmt.Fprintf(a.Stderr, "structalign: invalid -exclude regexp: %v\n", err)
+
 		return 2
 	}
 
@@ -217,13 +231,16 @@ func (a *App) Run(args []string) int {
 	if width <= 0 {
 		width = ui.ResolveWidth(stdoutFile(a.Stdout))
 	}
+
 	patterns := match.ParsePatterns(opt.typeFilter)
 
 	// Resolve the theme: egg flag wins over STRUCTALIGN_THEME, else default.
 	if themeName == "" {
 		themeName = os.Getenv("STRUCTALIGN_THEME")
 	}
+
 	theme := ui.DefaultTheme()
+
 	if themeName != "" && themeName != "default" {
 		if th, ok := ui.ThemeByName(themeName); ok {
 			theme = th
@@ -248,24 +265,32 @@ func (a *App) Run(args []string) int {
 	targets, err := ld.Load(fs.Args()...)
 	if err != nil {
 		fmt.Fprintf(a.Stderr, "structalign: %v\n", err)
+
 		return 2
 	}
+
 	slices.SortFunc(targets, func(a, b common.Target) int {
 		return strings.Compare(a.PkgPath, b.PkgPath)
 	})
 
-	var allFindings []common.Finding
-	var allLayouts []common.Layout
+	var (
+		allFindings []common.Finding
+		allLayouts  []common.Layout
+	)
+
 	for _, t := range targets {
 		if opt.exclude != "" && excludeRE.MatchString(t.PkgPath) {
 			continue
 		}
+
 		for _, e := range t.Errors {
 			fmt.Fprintf(a.Stderr, "structalign: %s: %v\n", t.PkgPath, e)
 		}
+
 		if t.Types == nil || t.Sizes == nil {
 			continue
 		}
+
 		o := common.Options{
 			Patterns:         patterns,
 			KeepTags:         opt.tags,
@@ -280,20 +305,24 @@ func (a *App) Run(args []string) int {
 			findings, ferr := a.Aligner.Findings(t, o)
 			if ferr != nil {
 				fmt.Fprintf(a.Stderr, "structalign: %s: %v\n", t.PkgPath, ferr)
+
 				continue
 			}
+
 			allFindings = append(allFindings, findings...)
 		}
 	}
 
 	if !opt.inspect && opt.threshold > 0 {
 		minSavings := int64(opt.threshold)
+
 		kept := allFindings[:0]
 		for _, f := range allFindings {
 			if savings(f) >= minSavings {
 				kept = append(kept, f)
 			}
 		}
+
 		allFindings = kept
 	}
 
@@ -310,6 +339,7 @@ func (a *App) Run(args []string) int {
 	}
 
 	var total int
+
 	if opt.format == common.FormatJSON {
 		if opt.inspect {
 			total = len(allLayouts)
@@ -330,6 +360,7 @@ func (a *App) Run(args []string) int {
 			for _, f := range allFindings {
 				bytesSaved += savings(f)
 			}
+
 			printer.RenderSummary(total, bytesSaved)
 		} else if total == 0 {
 			if opt.inspect {
@@ -339,9 +370,11 @@ func (a *App) Run(args []string) int {
 			}
 		}
 	}
+
 	if total > 0 && !opt.inspect {
 		return 1
 	}
+
 	return 0
 }
 
@@ -355,11 +388,14 @@ func setLayer(fs *flag.FlagSet, name, value string) error {
 	if f == nil {
 		return fs.Set(name, value) // reports "no such flag"
 	}
+
 	prev := f.Value.String()
 	if err := fs.Set(name, value); err != nil {
 		_ = f.Value.Set(prev) // prev came from String, so it parses back
+
 		return err
 	}
+
 	return nil
 }
 
@@ -367,9 +403,11 @@ func cmp[T ~int | ~int64](a, b T) int {
 	if a < b {
 		return -1
 	}
+
 	if a > b {
 		return 1
 	}
+
 	return 0
 }
 
@@ -387,37 +425,47 @@ var eggRE = regexp.MustCompile(`^--?([^=]+)(?:=(.*))?$`)
 // explicit -no-rc on the command line, true or false, overrides
 // STRUCTALIGN_NO_RC, keeping the CLI > env precedence.
 //
-//nolint:gocyclo // parsing early flags and easter eggs naturally involves high branching
+
 func (a *App) scanEarlyFlags(args []string) (theme string, noRC bool, filtered []string) {
 	noRC, _ = strconv.ParseBool(os.Getenv("STRUCTALIGN_NO_RC"))
 	filtered = make([]string, 0, len(args))
+
 	afterDD := false
 	for _, arg := range args {
 		if afterDD || arg == "--" {
 			afterDD = true
+
 			filtered = append(filtered, arg)
+
 			continue
 		}
 
 		if m := eggRE.FindStringSubmatch(arg); m != nil {
 			name := m[1]
+
 			on, set := boolArg(arg, m[2])
 			if name == "no-rc" {
 				if set {
 					noRC = on
 				}
+
 				filtered = append(filtered, arg)
+
 				continue
 			}
+
 			if name == "cga" || name == "green" || name == "amber" {
 				if on {
 					theme = name
 				}
+
 				continue
 			}
 		}
+
 		filtered = append(filtered, arg)
 	}
+
 	return theme, noRC, filtered
 }
 
@@ -428,7 +476,9 @@ func boolArg(arg, value string) (on, set bool) {
 	if !strings.Contains(arg, "=") {
 		return true, true
 	}
+
 	on, err := strconv.ParseBool(value)
+
 	return on, err == nil
 }
 
@@ -439,5 +489,6 @@ func stdoutFile(w io.Writer) *os.File {
 	if f, ok := w.(*os.File); ok {
 		return f
 	}
+
 	return nil
 }

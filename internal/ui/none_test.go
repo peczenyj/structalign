@@ -20,6 +20,7 @@ func TestRenderNoneStyle(t *testing.T) {
 	require.NoError(t, err)
 
 	var buf bytes.Buffer
+
 	p := &ui.Printer{Out: &buf, Color: false, Width: 28}
 	require.Equal(t, 1, p.RenderFindings(findings, common.DiffNone))
 
@@ -31,6 +32,7 @@ func TestRenderNoneStyle(t *testing.T) {
 
 func TestRenderAnonymousStruct(t *testing.T) {
 	var buf bytes.Buffer
+
 	p := &ui.Printer{Out: &buf}
 	f := common.Finding{
 		Name:     "",
@@ -44,6 +46,7 @@ func TestRenderAnonymousStruct(t *testing.T) {
 
 func TestRenderNoSuggestedFix(t *testing.T) {
 	var buf bytes.Buffer
+
 	p := &ui.Printer{Out: &buf}
 	f := common.Finding{
 		Name: "T",

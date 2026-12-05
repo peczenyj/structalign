@@ -16,6 +16,7 @@ func TestRelPath(t *testing.T) {
 	// Path outside current working directory returns absolute path (or original)
 	wd, err := os.Getwd()
 	require.NoError(t, err)
+
 	parent := filepath.Dir(wd)
 	outsideFile := filepath.Join(parent, "some_outside_file.go")
 	assert.Equal(t, outsideFile, relPath(outsideFile))

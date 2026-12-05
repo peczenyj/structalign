@@ -14,6 +14,7 @@ import (
 
 func TestRunEmptyExcludeDoesNotFilterEverything(t *testing.T) {
 	var out, errb bytes.Buffer
+
 	ml := mocks.NewLoader(t)
 	// Mock a target that should NOT be filtered
 	ml.EXPECT().Load(mock.Anything).Return([]common.Target{{PkgPath: "foo"}}, nil)
@@ -54,6 +55,7 @@ func TestRunEggFlagWithValue(t *testing.T) {
 
 func TestRunInvalidFlag(t *testing.T) {
 	var out, errb bytes.Buffer
+
 	a := &app.App{Stdout: &out, Stderr: &errb}
 
 	code := a.Run([]string{"-unknown-flag"})

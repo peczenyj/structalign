@@ -13,14 +13,14 @@ func TestTruncPadUnicode(t *testing.T) {
 	s := "Hello 世界" // 8 runes
 	res := truncPad(s, 7)
 	assert.Equal(t, "Hello …", res)
-	assert.Equal(t, 7, len([]rune(res)))
+	assert.Len(t, []rune(res), 7)
 
 	assert.Equal(t, "…", truncPad(s, 1))
-	assert.Equal(t, "", truncPad(s, 0))
+	assert.Empty(t, truncPad(s, 0))
 
 	res2 := truncPad("short", 10)
 	assert.Equal(t, "short     ", res2)
-	assert.Equal(t, 10, len(res2))
+	assert.Len(t, res2, 10)
 }
 
 // truncPad must measure display width, not rune count: CJK ideographs are two
@@ -42,13 +42,14 @@ func TestTruncPadWideRunes(t *testing.T) {
 // (ClusterFuzzLite, #99); the pre-#94 hand-rolled loop panicked identically.
 func TestTruncPadHugeWidth(t *testing.T) {
 	res := truncPad("x", math.MaxInt)
-	assert.Equal(t, maxColWidth, len(res), "pads to the clamped maximum")
+	assert.Len(t, res, maxColWidth, "pads to the clamped maximum")
 	assert.Equal(t, "x", res[:1])
 }
 
 // The side-by-side divider (strings.Repeat) must survive a huge Width too.
 func TestRenderSideBySideHugeWidth(t *testing.T) {
 	var buf bytes.Buffer
+
 	p := &Printer{Out: &buf, Width: math.MaxInt}
 
 	assert.NotPanics(t, func() {

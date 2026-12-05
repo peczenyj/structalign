@@ -39,14 +39,17 @@ func sortApp(t *testing.T, out, errb *bytes.Buffer) *app.App {
 	tgt := testutil.Target(t, sortSrc)
 	ml := mocks.NewLoader(t)
 	ml.EXPECT().Load(mock.Anything).Return([]common.Target{tgt}, nil)
+
 	return &app.App{Loader: ml, Aligner: align.New(), Inspector: layout.New(), Stdout: out, Stderr: errb}
 }
 
 func TestRunSortDiffOrdersBySavings(t *testing.T) {
 	var out, errb bytes.Buffer
+
 	a := sortApp(t, &out, &errb)
 	code := a.Run([]string{"-sort", "pkg"})
 	assert.Equal(t, 1, code)
+
 	s := out.String()
 	assert.Less(t, strings.Index(s, "Big"), strings.Index(s, "Small"),
 		"with -sort, the bigger-saving struct must render first")
@@ -54,6 +57,7 @@ func TestRunSortDiffOrdersBySavings(t *testing.T) {
 
 func TestRunDiffDefaultOrderUnchanged(t *testing.T) {
 	var out, errb bytes.Buffer
+
 	a := sortApp(t, &out, &errb)
 	_ = a.Run([]string{"pkg"})
 	s := out.String()
@@ -86,14 +90,17 @@ func inspectSortApp(t *testing.T, out, errb *bytes.Buffer) *app.App {
 	tgt := testutil.Target(t, inspectSortSrc)
 	ml := mocks.NewLoader(t)
 	ml.EXPECT().Load(mock.Anything).Return([]common.Target{tgt}, nil)
+
 	return &app.App{Loader: ml, Aligner: align.New(), Inspector: layout.New(), Stdout: out, Stderr: errb}
 }
 
 func TestRunSortInspectOrdersBySize(t *testing.T) {
 	var out, errb bytes.Buffer
+
 	a := inspectSortApp(t, &out, &errb)
 	code := a.Run([]string{"-inspect", "-sort", "pkg"})
 	assert.Equal(t, 0, code)
+
 	s := out.String()
 	assert.Less(t, strings.Index(s, "type Zeta"), strings.Index(s, "type Alpha"),
 		"with -inspect -sort, the larger struct (Zeta, 40) renders before Alpha (24)")
@@ -101,6 +108,7 @@ func TestRunSortInspectOrdersBySize(t *testing.T) {
 
 func TestRunInspectDefaultOrderUnchanged(t *testing.T) {
 	var out, errb bytes.Buffer
+
 	a := inspectSortApp(t, &out, &errb)
 	_ = a.Run([]string{"-inspect", "pkg"})
 	s := out.String()

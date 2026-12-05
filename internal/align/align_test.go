@@ -143,6 +143,7 @@ func TestFindingsSkipsGenerated(t *testing.T) {
 // returns a common.Target. It requires the module to be already set up in dir.
 func loadPackageTarget(t *testing.T, dir string) common.Target {
 	t.Helper()
+
 	fset := token.NewFileSet()
 	cfg := &packages.Config{
 		Mode: packages.NeedName | packages.NeedFiles | packages.NeedCompiledGoFiles |
@@ -156,6 +157,7 @@ func loadPackageTarget(t *testing.T, dir string) common.Target {
 	require.Len(t, pkgs, 1, "expected exactly one package")
 	p := pkgs[0]
 	require.Empty(t, p.Errors, "package load errors")
+
 	tgt := common.Target{
 		PkgPath:   p.PkgPath,
 		Fset:      p.Fset,
@@ -166,6 +168,7 @@ func loadPackageTarget(t *testing.T, dir string) common.Target {
 	if p.TypesSizes != nil {
 		tgt.Sizes = sizes.New(p.TypesSizes)
 	}
+
 	return tgt
 }
 
@@ -175,14 +178,17 @@ func moduleRoot(t *testing.T) string {
 	// Walk up from this test file's directory to find go.mod.
 	dir, err := filepath.Abs(".")
 	require.NoError(t, err)
+
 	for {
 		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
 			return dir
 		}
+
 		parent := filepath.Dir(dir)
 		if parent == dir {
 			t.Fatal("could not find go.mod")
 		}
+
 		dir = parent
 	}
 }
@@ -224,6 +230,7 @@ func TestFindingsSkipsCachePadded(t *testing.T) {
 	if err := os.MkdirAll(testPkgDir, 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
+
 	t.Cleanup(func() { os.RemoveAll(testPkgDir) })
 
 	src := `package cachepadtest
@@ -242,6 +249,7 @@ type WithPad struct {
 `
 	err = os.WriteFile(filepath.Join(testPkgDir, "types.go"), []byte(src), 0o600)
 	require.NoError(t, err)
+
 	_ = tmpDir // no longer needed
 
 	tgt := loadPackageTarget(t, testPkgDir)
@@ -259,10 +267,12 @@ type WithPad struct {
 
 func TestFindingsSkipsAnonymousCachePadded(t *testing.T) {
 	root := moduleRoot(t)
+
 	testPkgDir := filepath.Join(root, "internal", "align", "_anoncachepadtest")
 	if err := os.MkdirAll(testPkgDir, 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
+
 	t.Cleanup(func() { os.RemoveAll(testPkgDir) })
 
 	src := `package anoncachepadtest
