@@ -22,6 +22,9 @@ import (
 // readSource find the bytes on disk via that relative path.
 const srcName = "src.go"
 
+// srcPerm is the mode of the source file written for a test.
+const srcPerm = 0o600
+
 // Target parses and type-checks src (a complete .go file, including its package
 // clause) and returns a common.Target with deterministic amd64 sizes. It runs
 // the test from a temp dir (tb.Chdir, auto-restored) and writes the source to
@@ -30,7 +33,7 @@ func Target(tb testing.TB, src string) common.Target {
 	tb.Helper()
 	tb.Chdir(tb.TempDir())
 
-	if err := os.WriteFile(srcName, []byte(src), 0o600); err != nil {
+	if err := os.WriteFile(srcName, []byte(src), srcPerm); err != nil {
 		tb.Fatalf("write source: %v", err)
 	}
 

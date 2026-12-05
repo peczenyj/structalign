@@ -77,8 +77,12 @@ func (l *Loader) Load(patterns ...string) ([]common.Target, error) {
 		}
 	}
 
-	pkgs = dedupe(pkgs)
+	return targets(dedupe(pkgs), scope), nil
+}
 
+// targets converts the loaded packages into Targets; scope gives the files a
+// package loaded only for file arguments is restricted to.
+func targets(pkgs []*packages.Package, scope map[string][]string) []common.Target {
 	out := make([]common.Target, 0, len(pkgs))
 	for _, p := range pkgs {
 		t := common.Target{
@@ -100,7 +104,7 @@ func (l *Loader) Load(patterns ...string) ([]common.Target, error) {
 		out = append(out, t)
 	}
 
-	return out, nil
+	return out
 }
 
 // load runs one go/packages query.
@@ -114,6 +118,7 @@ func (l *Loader) load(patterns ...string) ([]*packages.Package, error) {
 		Tests: l.tests,
 	}
 
+	//nolint:wrapcheck // the app prints go/packages' message as is: wrapping would change the CLI's error text
 	return packages.Load(cfg, patterns...)
 }
 

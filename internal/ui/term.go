@@ -51,7 +51,8 @@ func ResolveWidth(out *os.File) int {
 		overhead    = 5
 		fallback    = 80
 		minWidth    = 20
-		minTermCols = overhead + 2*minWidth
+		sides       = 2 // current | proposed
+		minTermCols = overhead + sides*minWidth
 	)
 
 	fromCols := func(cols int) (int, bool) {
@@ -59,7 +60,7 @@ func ResolveWidth(out *os.File) int {
 			return 0, false
 		}
 
-		return (cols - overhead) / 2, true
+		return (cols - overhead) / sides, true
 	}
 	if out != nil {
 		if cols, _, err := term.GetSize(int(out.Fd())); err == nil {

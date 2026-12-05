@@ -22,6 +22,9 @@ import (
 // releases.
 const sgrReset = "\x1b[0m"
 
+// percent scales a ratio to a percentage.
+const percent = 100
+
 // Style is the appearance of one semantic role: an optional foreground color
 // plus attributes. The zero value is "no styling" and renders text unchanged.
 type Style struct {
@@ -96,24 +99,6 @@ type Printer struct {
 	Theme Theme // zero value resolves to DefaultTheme
 }
 
-// err returns the configured error stream, or os.Stderr when unset.
-func (p *Printer) err() io.Writer {
-	if p.Err != nil {
-		return p.Err
-	}
-
-	return os.Stderr
-}
-
-// theme returns the configured theme, or DefaultTheme when unset.
-func (p *Printer) theme() Theme {
-	if (p.Theme == Theme{}) {
-		return DefaultTheme()
-	}
-
-	return p.Theme
-}
-
 // RenderFindings renders each finding in the chosen diff style. Returns the count.
 func (p *Printer) RenderFindings(findings []common.Finding, style common.DiffStyle) int {
 	for _, f := range findings {
@@ -141,6 +126,24 @@ func (p *Printer) RenderSummary(structs int, bytesSaved int64) {
 		bytesSaved, plural(bytesSaved, "byte", "bytes"))
 }
 
+// err returns the configured error stream, or os.Stderr when unset.
+func (p *Printer) err() io.Writer {
+	if p.Err != nil {
+		return p.Err
+	}
+
+	return os.Stderr
+}
+
+// theme returns the configured theme, or DefaultTheme when unset.
+func (p *Printer) theme() Theme {
+	if (p.Theme == Theme{}) {
+		return DefaultTheme()
+	}
+
+	return p.Theme
+}
+
 // plural returns one when n == 1, else many.
 func plural(n int64, one, many string) string {
 	if n == 1 {
@@ -163,7 +166,7 @@ func (p *Printer) renderFinding(f common.Finding, style common.DiffStyle) {
 
 	if f.OldSize > 0 && f.NewSize > 0 && f.NewSize < f.OldSize {
 		saved := f.OldSize - f.NewSize
-		pct := float64(saved) / float64(f.OldSize) * 100
+		pct := float64(saved) / float64(f.OldSize) * percent
 		// Surface the absolute bytes saved (the -threshold unit) next to the percentage.
 		header += fmt.Sprintf(", saving %d %s (%02.2f%% smaller)", saved, plural(saved, "byte", "bytes"), pct)
 	}
@@ -213,26 +216,24 @@ func (p *Printer) renderUnified(a, b string) {
 	}
 }
 
-func (p *Printer) renderSideBySide(a, b string) {
-	th := p.theme()
-	al := strings.Split(a, "\n")
-	bl := strings.Split(b, "\n")
-	ops := textdiff.Lines(al, bl)
+// sideRow is one aligned row of a side-by-side diff. lc/rc are the per-side
+// styles (zero Style = no color).
+type sideRow struct {
+	l, r   string
+	lc, rc Style
+}
 
-	// Build aligned rows. lc/rc are the per-side styles (zero Style = no color).
-	type row struct {
-		l, r   string
-		lc, rc Style
-	}
-
-	var rows []row
+// sideRows zips the diff ops into aligned rows: a run of deletions is paired
+// line by line with the run of additions that follows it.
+func sideRows(ops []textdiff.Op, th Theme) []sideRow {
+	var rows []sideRow
 
 	i := 0
 	for i < len(ops) {
 		op := ops[i]
 		switch op.Kind {
 		case textdiff.Equal:
-			rows = append(rows, row{l: op.Text, r: op.Text})
+			rows = append(rows, sideRow{l: op.Text, r: op.Text})
 			i++
 		case textdiff.Del:
 			// gather a run of deletions, then a run of additions, and zip them
@@ -261,13 +262,22 @@ func (p *Printer) renderSideBySide(a, b string) {
 					r, rc = adds[k], th.Added
 				}
 
-				rows = append(rows, row{l, r, lc, rc})
+				rows = append(rows, sideRow{l, r, lc, rc})
 			}
 		case textdiff.Add:
-			rows = append(rows, row{r: op.Text, rc: th.Added})
+			rows = append(rows, sideRow{r: op.Text, rc: th.Added})
 			i++
 		}
 	}
+
+	return rows
+}
+
+func (p *Printer) renderSideBySide(a, b string) {
+	th := p.theme()
+	al := strings.Split(a, "\n")
+	bl := strings.Split(b, "\n")
+	rows := sideRows(textdiff.Lines(al, bl), th)
 
 	sep := " │ "
 	// Clamp once so the divider's strings.Repeat shares truncPad's bound; an

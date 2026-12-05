@@ -78,7 +78,9 @@ func structTypeNames(t common.Target, patterns []string) []*types.TypeName {
 	return tns
 }
 
-func (i *Inspector) buildLayout(t common.Target, n string, tn *types.TypeName, opts common.Options) (common.Layout, bool) {
+func (i *Inspector) buildLayout(
+	t common.Target, n string, tn *types.TypeName, opts common.Options,
+) (common.Layout, bool) {
 	named, _ := tn.Type().(*types.Named)
 
 	st, display, typeParams, note, assumed := resolveStruct(named, tn.Type())
@@ -115,7 +117,9 @@ func (i *Inspector) buildLayout(t common.Target, n string, tn *types.TypeName, o
 // as written (`Value T`, not `Value any`). For a non-generic type, display == st
 // and assumed is nil. Returns a nil st when typ is not a struct or cannot be
 // instantiated.
-func resolveStruct(named *types.Named, typ types.Type) (st, display *types.Struct, typeParams, note string, assumed []string) {
+func resolveStruct(
+	named *types.Named, typ types.Type,
+) (st, display *types.Struct, typeParams, note string, assumed []string) {
 	if named == nil || named.TypeParams().Len() == 0 {
 		st, _ = typ.Underlying().(*types.Struct)
 

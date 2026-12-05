@@ -100,7 +100,14 @@ func (a *Aligner) Findings(t common.Target, opts common.Options) ([]common.Findi
 // buildFinding converts one analyzer diagnostic into a Finding, applying tag
 // stripping and all active filters. Returns nil when the finding should be
 // suppressed.
-func buildFinding(t common.Target, d analysis.Diagnostic, names map[token.Pos]structName, structs map[token.Pos]*types.Struct, nolints map[token.Pos]nolintInfo, opts common.Options) *common.Finding {
+func buildFinding(
+	t common.Target,
+	d analysis.Diagnostic,
+	names map[token.Pos]structName,
+	structs map[token.Pos]*types.Struct,
+	nolints map[token.Pos]nolintInfo,
+	opts common.Options,
+) *common.Finding {
 	f := common.Finding{Package: t.PkgPath, Fset: t.Fset, Pos: d.Pos}
 
 	var (
@@ -365,6 +372,9 @@ func readSource(fset *token.FileSet, pos, end token.Pos) string {
 	return string(data[start:stop])
 }
 
+// errNoStructType is normalizeStruct's error for source that is not a struct.
+var errNoStructType = errors.New("no struct type found")
+
 // normalizeStruct reprints a struct type's source text with per-field comments
 // removed and, unless keepTags is set, field tags cleared. Comments are dropped
 // by parsing without parser.ParseComments, so they never enter the AST and
@@ -378,7 +388,7 @@ func normalizeStruct(src string, keepTags bool) (string, error) {
 
 	file, err := parser.ParseFile(fset, "", wrapped, parser.SkipObjectResolution)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("parse struct: %w", err)
 	}
 
 	var st *ast.StructType
@@ -394,7 +404,7 @@ func normalizeStruct(src string, keepTags bool) (string, error) {
 	})
 
 	if st == nil {
-		return "", errors.New("no struct type found")
+		return "", errNoStructType
 	}
 
 	if !keepTags && st.Fields != nil {
@@ -405,7 +415,7 @@ func normalizeStruct(src string, keepTags bool) (string, error) {
 
 	var buf bytes.Buffer
 	if err := format.Node(&buf, fset, st); err != nil {
-		return "", err
+		return "", fmt.Errorf("format struct: %w", err)
 	}
 
 	return buf.String(), nil

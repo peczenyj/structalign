@@ -45,11 +45,12 @@ func merge(dst, src map[string]string) {
 func parseRC(path string) map[string]string {
 	kv := make(map[string]string)
 
+	//nolint:gosec // G304: by design, path is the .structalignrc of the user's home or working directory
 	f, err := os.Open(path)
 	if err != nil {
 		return kv
 	}
-	defer f.Close() //nolint:errcheck
+	defer f.Close() //nolint:errcheck // read-only file: nothing to do if Close fails
 
 	sc := bufio.NewScanner(f)
 	for sc.Scan() {
@@ -59,14 +60,14 @@ func parseRC(path string) map[string]string {
 		}
 
 		// Split at the first '='
-		parts := strings.SplitN(line, "=", 2)
-		if len(parts) != 2 {
+		k, v, found := strings.Cut(line, "=")
+		if !found {
 			continue
 		}
 
-		k := strings.TrimSpace(parts[0])
+		k = strings.TrimSpace(k)
 
-		v := strings.TrimSpace(parts[1])
+		v = strings.TrimSpace(v)
 		if k != "" {
 			kv[k] = v
 		}

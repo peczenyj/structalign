@@ -42,7 +42,7 @@ func TestZeroStyleRendersPlain(t *testing.T) {
 // (removed), never the default's red (31) and never echoing the header's magenta.
 func TestCgaThemeIsDistinctFromDefault(t *testing.T) {
 	def := DefaultTheme()
-	cga := builtinThemes["cga"]
+	cga := builtinThemes()["cga"]
 	assert.NotEqual(t, def.Header.render("X"), cga.Header.render("X"), "cga header must differ from default")
 	assert.Contains(t, cga.Header.render("X"), "95", "cga header is magenta")
 	assert.Contains(t, cga.Added.render("X"), "96", "cga added is bright cyan")
@@ -56,7 +56,7 @@ func TestCgaThemeIsDistinctFromDefault(t *testing.T) {
 // The green (P1 phosphor) theme is monochrome: it must never use red (31),
 // since add/removed are distinguished by intensity + the +/- prefixes.
 func TestGreenThemeIsMonochrome(t *testing.T) {
-	green := builtinThemes["green"]
+	green := builtinThemes()["green"]
 	for _, st := range []Style{green.Header, green.Added, green.Removed, green.Meta, green.Padding, green.Label} {
 		seq := st.render("X")
 		assert.NotContains(t, seq, "31", "green theme must not use red")
