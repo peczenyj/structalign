@@ -495,15 +495,15 @@ exactly. Only the *presentation* is new.
 ## Building from source
 
 Requires **Go 1.27+** (the floor set in `go.mod`). The repo uses
-[Task](https://taskfile.dev) ([`golangci-lint`](https://golangci-lint.run) handles
-both linting and formatting); the `Makefile` just delegates to `task`.
+`make` ([`golangci-lint`](https://golangci-lint.run) handles
+both linting and formatting); run `make help` to list the targets.
 
 ```sh
 git clone https://github.com/peczenyj/structalign
 cd structalign
-task build          # -> ./structalign   (or: go build -o structalign .)
-task ci             # lint, build, test, and a smoke test against ./_example
-task --list         # list all tasks
+make build          # -> ./structalign   (or: go build -o structalign .)
+make ci             # lint, test, and a smoke test against ./_example
+make help           # list all targets
 ```
 
 `main.go` (at the module root) is a thin entrypoint; the implementation lives in
@@ -587,9 +587,9 @@ generated from them with [git-cliff](https://git-cliff.org) in
 [Keep a Changelog](https://keepachangelog.com) format:
 
 ```sh
-task changelog                 # regenerate CHANGELOG.md
-task changelog:unreleased      # preview pending entries
-task release TAG=v0.1.0        # stamp the changelog for a release
+make changelog                 # regenerate CHANGELOG.md
+make changelog-unreleased      # preview pending entries
+make release TAG=v0.1.0        # stamp the changelog for a release
 ```
 
 ## Prior work
