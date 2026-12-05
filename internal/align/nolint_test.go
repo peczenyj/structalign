@@ -99,7 +99,8 @@ func TestFindingsNolintLintersConfigurable(t *testing.T) {
 }
 
 func TestFindingsRespectNolintWithExplanation(t *testing.T) {
-	src := "package sample\n\n//nolint:fieldalignment // padding kept on purpose\ntype Reason struct {\n\tA bool\n\tB int64\n\tC bool\n}\n"
+	src := "package sample\n\n//nolint:fieldalignment // padding kept on purpose\ntype Reason struct {\n" +
+		"\tA bool\n\tB int64\n\tC bool\n}\n"
 	tgt := testutil.Target(t, src)
 
 	findings, err := align.New().Findings(tgt, common.Options{

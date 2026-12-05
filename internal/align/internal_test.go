@@ -6,13 +6,15 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/peczenyj/structalign/pkg/common"
 )
 
 func TestIsCachePaddedFallback(t *testing.T) {
 	pkg := types.NewPackage("golang.org/x/sys/cpu", "cpu")
-	padType := types.NewNamed(types.NewTypeName(token.NoPos, pkg, "CacheLinePad", nil), types.Universe.Lookup("int").Type(), nil)
+	padName := types.NewTypeName(token.NoPos, pkg, "CacheLinePad", nil)
+	padType := types.NewNamed(padName, types.Universe.Lookup("int").Type(), nil)
 	field := types.NewField(token.NoPos, pkg, "_", padType, false)
 	st := types.NewStruct([]*types.Var{field}, nil)
 
@@ -38,17 +40,17 @@ func TestIsCachePaddedFallback(t *testing.T) {
 
 func TestNormalizeStructError(t *testing.T) {
 	_, err := normalizeStruct("invalid struct {", false)
-	assert.Error(t, err)
+	require.Error(t, err)
 
 	_, err = normalizeStruct("int", false) // not a struct
-	assert.Error(t, err)
+	require.ErrorIs(t, err, errNoStructType)
 }
 
 func TestNormalizeStructStripsComments(t *testing.T) {
 	src := "struct {\n\tA string // trailing\n\t// leading\n\tB int64\n}"
 
 	got, err := normalizeStruct(src, false)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 	assert.NotContains(t, got, "// trailing")
 	assert.NotContains(t, got, "// leading")
 	assert.Contains(t, got, "A string")
@@ -58,7 +60,7 @@ func TestNormalizeStructStripsComments(t *testing.T) {
 func TestFindingsNoSyntax(t *testing.T) {
 	a := Aligner{}
 	f, err := a.Findings(common.Target{}, common.Options{})
-	assert.NoError(t, err)
+	require.NoError(t, err)
 	assert.Nil(t, f)
 }
 

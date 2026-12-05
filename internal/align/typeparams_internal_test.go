@@ -10,6 +10,7 @@ import (
 )
 
 func TestTypeParamNames(t *testing.T) {
+	//nolint:dupword // Go source: "K K" and "V V" are a field name and its type
 	src := "package sample\n\n" +
 		"type Generic[T any] struct{ V T }\n" +
 		"type Pair[K comparable, V any] struct{ K K; V V }\n" +

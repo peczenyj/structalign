@@ -86,6 +86,7 @@ type Mixed struct {
 }
 `
 
+//nolint:dupword // Go source: a comment ending in "B", then the field B
 const commentedSrc = `package sample
 
 type Commented struct {
@@ -227,11 +228,11 @@ func TestFindingsSkipsCachePadded(t *testing.T) {
 	// Cleanest: write to a known test path and restore it.
 	// We use a unique package name to avoid collisions.
 	testPkgDir := filepath.Join(root, "internal", "align", "_cachepadtest")
-	if err := os.MkdirAll(testPkgDir, 0o755); err != nil {
+	if err := os.MkdirAll(testPkgDir, 0o750); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
 
-	t.Cleanup(func() { os.RemoveAll(testPkgDir) })
+	t.Cleanup(func() { assert.NoError(t, os.RemoveAll(testPkgDir)) })
 
 	src := `package cachepadtest
 
@@ -269,11 +270,11 @@ func TestFindingsSkipsAnonymousCachePadded(t *testing.T) {
 	root := moduleRoot(t)
 
 	testPkgDir := filepath.Join(root, "internal", "align", "_anoncachepadtest")
-	if err := os.MkdirAll(testPkgDir, 0o755); err != nil {
+	if err := os.MkdirAll(testPkgDir, 0o750); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
 
-	t.Cleanup(func() { os.RemoveAll(testPkgDir) })
+	t.Cleanup(func() { assert.NoError(t, os.RemoveAll(testPkgDir)) })
 
 	src := `package anoncachepadtest
 

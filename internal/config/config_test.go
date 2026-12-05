@@ -21,8 +21,8 @@ func TestLoad(t *testing.T) {
 	home := filepath.Join(tmp, "home")
 	cwd := filepath.Join(tmp, "cwd")
 
-	require.NoError(t, os.Mkdir(home, 0o755))
-	require.NoError(t, os.Mkdir(cwd, 0o755))
+	require.NoError(t, os.Mkdir(home, 0o750))
+	require.NoError(t, os.Mkdir(cwd, 0o750))
 
 	homeRC := `
 # Personal base
@@ -35,8 +35,8 @@ threshold = 16
 skip-cache-padded = true
 `
 
-	require.NoError(t, os.WriteFile(filepath.Join(home, ".structalignrc"), []byte(homeRC), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(cwd, ".structalignrc"), []byte(cwdRC), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(home, ".structalignrc"), []byte(homeRC), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(cwd, ".structalignrc"), []byte(cwdRC), 0o600))
 
 	got := config.Load(home, cwd)
 	assert.Equal(t, "true", got["sort"], "home setting preserved")
@@ -58,7 +58,7 @@ missing-value
 # comment
    
 `
-	require.NoError(t, os.WriteFile(filepath.Join(tmp, ".structalignrc"), []byte(rc), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(tmp, ".structalignrc"), []byte(rc), 0o600))
 	got := config.Load("", tmp)
 	assert.Len(t, got, 1)
 	assert.Equal(t, "yes", got["valid"])

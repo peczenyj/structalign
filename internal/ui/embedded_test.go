@@ -12,22 +12,24 @@ import (
 	"github.com/peczenyj/structalign/pkg/common"
 )
 
-var embeddedLayout = common.Layout{
-	Name:  "E",
-	Total: 24,
-	Align: 8,
-	Fields: []common.LayoutField{
-		{Name: "Mutex", Type: "sync.Mutex", Embedded: true, Size: 8, Align: 4},
-		{Name: "Inner", Type: "*Inner", Embedded: true, Offset: 8, Size: 8, Align: 8},
-		{Name: "ok", Type: "bool", Offset: 16, Size: 1, Align: 1, Padding: 7},
-	},
+func embeddedLayout() common.Layout {
+	return common.Layout{
+		Name:  "E",
+		Total: 24,
+		Align: 8,
+		Fields: []common.LayoutField{
+			{Name: "Mutex", Type: "sync.Mutex", Embedded: true, Size: 8, Align: 4},
+			{Name: "Inner", Type: "*Inner", Embedded: true, Offset: 8, Size: 8, Align: 8},
+			{Name: "ok", Type: "bool", Offset: 16, Size: 1, Align: 1, Padding: 7},
+		},
+	}
 }
 
 func TestRenderLayoutEmbeddedFields(t *testing.T) {
 	var buf bytes.Buffer
 
 	p := &ui.Printer{Out: &buf}
-	p.RenderLayouts([]common.Layout{embeddedLayout}, false, false)
+	p.RenderLayouts([]common.Layout{embeddedLayout()}, false, false)
 
 	out := buf.String()
 	assert.Contains(t, out, "\tsync.Mutex ")
@@ -41,7 +43,7 @@ func TestRenderJSONEmbeddedFields(t *testing.T) {
 	var buf bytes.Buffer
 
 	p := &ui.Printer{Out: &buf}
-	p.RenderJSON("test", true, nil, []common.Layout{embeddedLayout}, false)
+	p.RenderJSON("test", true, nil, []common.Layout{embeddedLayout()}, false)
 
 	var doc struct {
 		Layouts []struct {

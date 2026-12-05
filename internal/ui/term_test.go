@@ -18,15 +18,15 @@ func TestWantColor(t *testing.T) {
 	// common.ColorizeAuto against a pipe (not a terminal) is off.
 	r, w, err := os.Pipe()
 	require.NoError(t, err)
-	t.Cleanup(func() { r.Close(); w.Close() })
+	t.Cleanup(func() { _ = r.Close(); _ = w.Close() })
 	assert.False(t, ui.WantColor(common.ColorizeAuto, w))
 }
 
 func TestWantColorStatErrorIsNotATerminal(t *testing.T) {
 	r, w, err := os.Pipe()
 	require.NoError(t, err)
-	r.Close()
-	w.Close()
+	require.NoError(t, r.Close())
+	require.NoError(t, w.Close())
 	// Stat on a closed file errors; auto treats that as "not a terminal".
 	assert.False(t, ui.WantColor(common.ColorizeAuto, w))
 }
@@ -39,7 +39,7 @@ func TestWantColorHonorsNoColorEnv(t *testing.T) {
 
 	r, w, err := os.Pipe()
 	require.NoError(t, err)
-	t.Cleanup(func() { r.Close(); w.Close() })
+	t.Cleanup(func() { _ = r.Close(); _ = w.Close() })
 	assert.False(t, ui.WantColor(common.ColorizeAuto, w), "auto + NO_COLOR is off")
 }
 
@@ -47,7 +47,7 @@ func TestResolveWidth(t *testing.T) {
 	// A pipe is not a terminal, so ResolveWidth falls back to $COLUMNS then 80.
 	r, w, err := os.Pipe()
 	require.NoError(t, err)
-	t.Cleanup(func() { r.Close(); w.Close() })
+	t.Cleanup(func() { _ = r.Close(); _ = w.Close() })
 
 	t.Setenv("COLUMNS", "")
 	assert.Equal(t, 80, ui.ResolveWidth(w), "no terminal and no COLUMNS -> fallback 80")

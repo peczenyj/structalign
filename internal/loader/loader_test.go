@@ -16,7 +16,7 @@ func TestLoadSingleFile(t *testing.T) {
 	dir := t.TempDir()
 	src := "package sample\n\ntype Mixed struct {\n\tA bool\n\tB int64\n\tC bool\n}\n"
 	file := filepath.Join(dir, "types.go")
-	require.NoError(t, os.WriteFile(file, []byte(src), 0o644))
+	require.NoError(t, os.WriteFile(file, []byte(src), 0o600))
 
 	// A bare .go path is loaded through a file= query (see splitArgs).
 	targets, err := loader.New(false).Load(file)
@@ -42,7 +42,7 @@ func TestLoadCapturesPackageErrors(t *testing.T) {
 	// loader maps onto Target.Errors rather than failing the whole load.
 	src := "package sample\n\ntype Bad struct {\n\tX NoSuchType\n}\n"
 	file := filepath.Join(dir, "bad.go")
-	require.NoError(t, os.WriteFile(file, []byte(src), 0o644))
+	require.NoError(t, os.WriteFile(file, []byte(src), 0o600))
 
 	targets, err := loader.New(false).Load(file)
 	require.NoError(t, err)
@@ -55,13 +55,13 @@ func TestLoadTestsFlag(t *testing.T) {
 
 	// A go.mod is required so that go/packages can resolve test-variant packages.
 	gomod := "module example.com/sample\n\ngo 1.21\n"
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "go.mod"), []byte(gomod), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "go.mod"), []byte(gomod), 0o600))
 
 	mainSrc := "package sample\n\ntype Mixed struct {\n\tA bool\n\tB int64\n\tC bool\n}\n"
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "types.go"), []byte(mainSrc), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "types.go"), []byte(mainSrc), 0o600))
 
 	testSrc := "package sample\n\ntype InTest struct {\n\tX bool\n\tY int64\n\tZ bool\n}\n"
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "types_test.go"), []byte(testSrc), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "types_test.go"), []byte(testSrc), 0o600))
 
 	// Change into dir so that ./... resolves against the temp module.
 	t.Chdir(dir)
@@ -100,10 +100,10 @@ func TestLoadTestsFlag(t *testing.T) {
 func writeModule(t *testing.T, files map[string]string) string {
 	t.Helper()
 	dir := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module example.com/sample\n\ngo 1.27\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module example.com/sample\n\ngo 1.27\n"), 0o600))
 
 	for name, src := range files {
-		require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(src), 0o644))
+		require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(src), 0o600))
 	}
 
 	t.Chdir(dir)

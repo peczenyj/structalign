@@ -13,7 +13,8 @@ import (
 
 func TestHasCacheLinePadPlainStruct(t *testing.T) {
 	tgt := testutil.Target(t, "package sample\n\ntype Plain struct {\n\tA bool\n\tB int64\n}\n")
-	st := tgt.Types.Scope().Lookup("Plain").(*types.TypeName).Type().Underlying().(*types.Struct)
+	st, ok := tgt.Types.Scope().Lookup("Plain").Type().Underlying().(*types.Struct)
+	require.True(t, ok, "Plain is a struct")
 	require.False(t, structfilter.HasCacheLinePad(st), "a struct of basic fields has no cache-line pad")
 }
 

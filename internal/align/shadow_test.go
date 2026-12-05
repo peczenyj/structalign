@@ -14,7 +14,8 @@ import (
 // A function-local type that shares its name with a package-level generic
 // type must not borrow that type's parameters.
 func TestFindingsLocalTypeShadowingGeneric(t *testing.T) {
-	src := "package sample\n\ntype Box[T any] struct{ v T }\n\nfunc G() {\n\ttype Box struct {\n\t\ta bool\n\t\tb int64\n\t\tc bool\n\t}\n\t_ = Box{}\n}\n"
+	src := "package sample\n\ntype Box[T any] struct{ v T }\n\nfunc G() {\n\ttype Box struct {\n" +
+		"\t\ta bool\n\t\tb int64\n\t\tc bool\n\t}\n\t_ = Box{}\n}\n"
 	tgt := testutil.Target(t, src)
 
 	findings, err := align.New().Findings(tgt, common.Options{})
