@@ -11,6 +11,8 @@ import (
 )
 
 func TestOffsetsof(t *testing.T) {
+	t.Parallel()
+
 	s := sizes.ForArch("amd64")
 	// For struct{ A bool; B int64 } on amd64, B aligns to offset 8.
 	fields := []*types.Var{

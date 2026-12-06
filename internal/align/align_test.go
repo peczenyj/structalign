@@ -31,6 +31,7 @@ type Good struct {
 }
 `
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsReportsSuboptimalStruct(t *testing.T) {
 	tgt := testutil.Target(t, mixedSrc)
 	findings, err := align.New().Findings(tgt, common.Options{Patterns: []string{"Mixed"}})
@@ -41,6 +42,7 @@ func TestFindingsReportsSuboptimalStruct(t *testing.T) {
 	assert.NotEmpty(t, findings[0].Proposed)
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsSkipsOptimalStruct(t *testing.T) {
 	tgt := testutil.Target(t, mixedSrc)
 	findings, err := align.New().Findings(tgt, common.Options{Patterns: []string{"Good"}})
@@ -48,6 +50,7 @@ func TestFindingsSkipsOptimalStruct(t *testing.T) {
 	assert.Empty(t, findings)
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsPopulatesSizes(t *testing.T) {
 	tgt := testutil.Target(t, mixedSrc)
 	findings, err := align.New().Findings(tgt, common.Options{Patterns: []string{"Mixed"}})
@@ -65,6 +68,7 @@ type PtrLate struct {
 }
 `
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsPointerOnlyReportsNoSavings(t *testing.T) {
 	tgt := testutil.Target(t, pointerOnlySrc)
 	findings, err := align.New().Findings(tgt, common.Options{})
@@ -86,6 +90,7 @@ type Mixed struct {
 }
 `
 
+//nolint:dupword // Go source: a comment ending in "B", then the field B
 const commentedSrc = `package sample
 
 type Commented struct {
@@ -96,6 +101,7 @@ type Commented struct {
 }
 `
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsStripsCommentsFromBothSides(t *testing.T) {
 	tgt := testutil.Target(t, commentedSrc)
 	findings, err := align.New().Findings(tgt, common.Options{Patterns: []string{"Commented"}})
@@ -110,6 +116,7 @@ func TestFindingsStripsCommentsFromBothSides(t *testing.T) {
 	}
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsKeepTagsStillStripsComments(t *testing.T) {
 	tgt := testutil.Target(t, commentedSrc)
 	findings, err := align.New().Findings(tgt, common.Options{Patterns: []string{"Commented"}, KeepTags: true})
@@ -125,6 +132,7 @@ func TestFindingsKeepTagsStillStripsComments(t *testing.T) {
 	}
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsSkipsGenerated(t *testing.T) {
 	tgt := testutil.Target(t, generatedSrc)
 
@@ -143,6 +151,7 @@ func TestFindingsSkipsGenerated(t *testing.T) {
 // returns a common.Target. It requires the module to be already set up in dir.
 func loadPackageTarget(t *testing.T, dir string) common.Target {
 	t.Helper()
+
 	fset := token.NewFileSet()
 	cfg := &packages.Config{
 		Mode: packages.NeedName | packages.NeedFiles | packages.NeedCompiledGoFiles |
@@ -156,6 +165,7 @@ func loadPackageTarget(t *testing.T, dir string) common.Target {
 	require.Len(t, pkgs, 1, "expected exactly one package")
 	p := pkgs[0]
 	require.Empty(t, p.Errors, "package load errors")
+
 	tgt := common.Target{
 		PkgPath:   p.PkgPath,
 		Fset:      p.Fset,
@@ -166,6 +176,7 @@ func loadPackageTarget(t *testing.T, dir string) common.Target {
 	if p.TypesSizes != nil {
 		tgt.Sizes = sizes.New(p.TypesSizes)
 	}
+
 	return tgt
 }
 
@@ -175,14 +186,17 @@ func moduleRoot(t *testing.T) string {
 	// Walk up from this test file's directory to find go.mod.
 	dir, err := filepath.Abs(".")
 	require.NoError(t, err)
+
 	for {
 		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
 			return dir
 		}
+
 		parent := filepath.Dir(dir)
 		if parent == dir {
 			t.Fatal("could not find go.mod")
 		}
+
 		dir = parent
 	}
 }
@@ -200,6 +214,8 @@ type WithPad struct {
 `
 
 func TestFindingsSkipsCachePadded(t *testing.T) {
+	t.Parallel()
+
 	root := moduleRoot(t)
 
 	// Create a temp directory that is part of the module (no separate go.mod).
@@ -221,10 +237,11 @@ func TestFindingsSkipsCachePadded(t *testing.T) {
 	// Cleanest: write to a known test path and restore it.
 	// We use a unique package name to avoid collisions.
 	testPkgDir := filepath.Join(root, "internal", "align", "_cachepadtest")
-	if err := os.MkdirAll(testPkgDir, 0o755); err != nil {
+	if err := os.MkdirAll(testPkgDir, 0o750); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
-	t.Cleanup(func() { os.RemoveAll(testPkgDir) })
+
+	t.Cleanup(func() { assert.NoError(t, os.RemoveAll(testPkgDir)) })
 
 	src := `package cachepadtest
 
@@ -242,6 +259,7 @@ type WithPad struct {
 `
 	err = os.WriteFile(filepath.Join(testPkgDir, "types.go"), []byte(src), 0o600)
 	require.NoError(t, err)
+
 	_ = tmpDir // no longer needed
 
 	tgt := loadPackageTarget(t, testPkgDir)
@@ -258,12 +276,16 @@ type WithPad struct {
 }
 
 func TestFindingsSkipsAnonymousCachePadded(t *testing.T) {
+	t.Parallel()
+
 	root := moduleRoot(t)
+
 	testPkgDir := filepath.Join(root, "internal", "align", "_anoncachepadtest")
-	if err := os.MkdirAll(testPkgDir, 0o755); err != nil {
+	if err := os.MkdirAll(testPkgDir, 0o750); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
-	t.Cleanup(func() { os.RemoveAll(testPkgDir) })
+
+	t.Cleanup(func() { assert.NoError(t, os.RemoveAll(testPkgDir)) })
 
 	src := `package anoncachepadtest
 

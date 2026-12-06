@@ -25,9 +25,12 @@ type Mixed struct {
 }
 `
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestRunDiffExitsOneOnFindings(t *testing.T) {
 	tgt := testutil.Target(t, src)
+
 	var out, errb bytes.Buffer
+
 	mockLoader := mocks.NewLoader(t)
 	mockLoader.EXPECT().Load(mock.Anything).Return([]common.Target{tgt}, nil)
 	a := &app.App{
@@ -43,15 +46,21 @@ func TestRunDiffExitsOneOnFindings(t *testing.T) {
 }
 
 func TestRunVersion(t *testing.T) {
+	t.Parallel()
+
 	var out, errb bytes.Buffer
+
 	a := &app.App{Stdout: &out, Stderr: &errb}
 	require.Equal(t, 0, a.Run([]string{"-version"}))
 	assert.NotEmpty(t, out.String(), "expected version on stdout")
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestRunInspectExitsZero(t *testing.T) {
 	tgt := testutil.Target(t, src)
+
 	var out, errb bytes.Buffer
+
 	mockLoader := mocks.NewLoader(t)
 	mockLoader.EXPECT().Load(mock.Anything).Return([]common.Target{tgt}, nil)
 	a := &app.App{
@@ -66,9 +75,12 @@ func TestRunInspectExitsZero(t *testing.T) {
 	assert.Contains(t, out.String(), "type Mixed struct")
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestRunExcludeSkipsMatchingPackages(t *testing.T) {
 	tgt := testutil.Target(t, src) // PkgPath is "sample"
+
 	var out, errb bytes.Buffer
+
 	mockLoader := mocks.NewLoader(t)
 	mockLoader.EXPECT().Load(mock.Anything).Return([]common.Target{tgt}, nil)
 	a := &app.App{

@@ -20,6 +20,7 @@ type Mixed struct {
 }
 `
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestLayoutsComputesPadding(t *testing.T) {
 	tgt := testutil.Target(t, src)
 	got := layout.New().Layouts(tgt, common.Options{Patterns: []string{"Mixed"}})

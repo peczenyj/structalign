@@ -7,6 +7,8 @@ import (
 )
 
 func TestParsePatterns(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		in   string
 		want []string
@@ -21,11 +23,14 @@ func TestParsePatterns(t *testing.T) {
 		got := match.ParsePatterns(tc.in)
 		if len(got) != len(tc.want) {
 			t.Errorf("ParsePatterns(%q) = %v, want %v", tc.in, got, tc.want)
+
 			continue
 		}
+
 		for i := range got {
 			if got[i] != tc.want[i] {
 				t.Errorf("ParsePatterns(%q) = %v, want %v", tc.in, got, tc.want)
+
 				break
 			}
 		}
@@ -33,6 +38,8 @@ func TestParsePatterns(t *testing.T) {
 }
 
 func TestMatchAny(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		patterns []string
 		name     string

@@ -7,6 +7,8 @@ import (
 )
 
 func TestWithTypeName(t *testing.T) {
+	t.Parallel()
+
 	const body = "struct {\n\tA bool\n}"
 
 	assert.Equal(t, body, withTypeName(body, ""), "empty name is a no-op")

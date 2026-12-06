@@ -10,7 +10,7 @@ coverage:
       default:
         target: 70%
 
-# Coverage is computed over `go list ./...` minus mocks (see Taskfile PKG_LIST).
+# Coverage is computed over `go list ./...` minus mocks (see the Makefile's COVER_PKGS).
 # Also drop generated and test files from the report so they don't skew numbers.
 ignore:
   - "**/*_test.go"

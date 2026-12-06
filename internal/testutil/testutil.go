@@ -22,6 +22,9 @@ import (
 // readSource find the bytes on disk via that relative path.
 const srcName = "src.go"
 
+// srcPerm is the mode of the source file written for a test.
+const srcPerm = 0o600
+
 // Target parses and type-checks src (a complete .go file, including its package
 // clause) and returns a common.Target with deterministic amd64 sizes. It runs
 // the test from a temp dir (tb.Chdir, auto-restored) and writes the source to
@@ -29,14 +32,18 @@ const srcName = "src.go"
 func Target(tb testing.TB, src string) common.Target {
 	tb.Helper()
 	tb.Chdir(tb.TempDir())
-	if err := os.WriteFile(srcName, []byte(src), 0o600); err != nil {
+
+	if err := os.WriteFile(srcName, []byte(src), srcPerm); err != nil {
 		tb.Fatalf("write source: %v", err)
 	}
+
 	fset := token.NewFileSet()
+
 	file, err := parser.ParseFile(fset, srcName, src, parser.ParseComments)
 	if err != nil {
 		tb.Fatalf("parse: %v", err)
 	}
+
 	info := &types.Info{
 		Types:      make(map[ast.Expr]types.TypeAndValue),
 		Defs:       make(map[*ast.Ident]types.Object),
@@ -46,10 +53,12 @@ func Target(tb testing.TB, src string) common.Target {
 		Scopes:     make(map[ast.Node]*types.Scope),
 	}
 	conf := types.Config{Importer: importer.Default()}
+
 	pkg, err := conf.Check("sample", fset, []*ast.File{file}, info)
 	if err != nil {
 		tb.Fatalf("typecheck: %v", err)
 	}
+
 	return common.Target{
 		PkgPath:   "sample",
 		Fset:      fset,

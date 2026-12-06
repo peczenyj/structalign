@@ -15,21 +15,21 @@ workflow, commit conventions, and the release process.
 `main.go` (module root) is a thin entrypoint; the implementation lives in
 `pkg/common` (contracts) and `internal/` (loader, align, layout, ui, app, …).
 `_example/` holds sample structs used for manual testing and in the docs. The repo
-uses [Task](https://taskfile.dev); the `Makefile` just delegates to `task`.
+uses `make`; run `make help` to list the targets.
 
 ```sh
-task build          # -> ./structalign
-task ci             # lint, build, test, and a smoke test against ./_example  (what CI runs)
-task --list         # list all tasks
+make build          # -> ./structalign
+make ci             # lint, test, and a smoke test against ./_example  (what CI runs)
+make help           # list all targets
 ```
 
-Run `task ci` before pushing — it mirrors the CI job. CI also runs the matrix
-across Go 1.27.0 and stable.
+Run `make ci` before pushing — it mirrors the CI jobs. CI also runs the matrix
+across Go 1.27.x and stable.
 
 When you change diff or inspect output, refresh the README screenshot:
 
 ```sh
-task screenshot     # regenerates docs/diff.png (needs python3 + pillow)
+make screenshot     # regenerates docs/diff.png (needs python3 + pillow)
 ```
 
 ## Commit messages
@@ -53,7 +53,7 @@ Mark breaking changes with a `!` (e.g. `feat!:`) or a `BREAKING CHANGE:` footer.
 ## Pull Request Process
 
 1. Branch off `devel` (e.g. `feature/<topic>`); never target `main` directly.
-2. Make your change **with tests**, and run `task ci` until it's green.
+2. Make your change **with tests**, and run `make ci` until it's green.
 3. Use [Conventional Commits](https://www.conventionalcommits.org) (see above) so
    the changelog stays accurate.
 4. Open the PR against `devel` and fill in the pull-request template. Keep it
@@ -80,13 +80,13 @@ cross-platform binaries and publish the GitHub Release. Example for `v0.1.0`:
 git flow release start v0.1.0
 
 # 2. Stamp the changelog for this version and commit it.
-task release TAG=v0.1.0
+make release TAG=v0.1.0
 git add CHANGELOG.md
 git commit -m "chore(release): v0.1.0"
 
 # 3. (Recommended) dry-run the release build locally — no publish.
-task release-check          # validate .goreleaser.yaml
-task snapshot               # build all artifacts into dist/
+make release-check          # validate .goreleaser.yaml
+make snapshot               # build all artifacts into dist/
 
 # 4. Finish: merges release -> main, tags v0.1.0, back-merges into devel.
 git flow release finish v0.1.0

@@ -12,6 +12,7 @@ import (
 	"github.com/peczenyj/structalign/pkg/common"
 )
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestRenderJSON(t *testing.T) {
 	tgt := testutil.Target(t, sampleSrc)
 	al := align.New()
@@ -49,6 +50,7 @@ func TestRenderJSON(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			var buf bytes.Buffer
+
 			p := &ui.Printer{Out: &buf}
 			tc.render(p)
 			compareGolden(t, filepath.Join(testdataDir, tc.golden), buf.Bytes())

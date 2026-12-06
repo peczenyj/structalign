@@ -11,6 +11,8 @@ import (
 )
 
 func TestNormalizeMessage(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name            string
 		msg             string
@@ -68,6 +70,8 @@ func TestNormalizeMessage(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			msg, actual, optimal, pointerOnly := normalizeMessage(tt.msg)
 			assert.Equal(t, tt.want, msg)
 			assert.Equal(t, tt.actual, actual, "actual size")
@@ -78,6 +82,8 @@ func TestNormalizeMessage(t *testing.T) {
 }
 
 func TestFindingSizes(t *testing.T) {
+	t.Parallel()
+
 	tgt := common.Target{Sizes: types.SizesFor("gc", "amd64")}
 	st := types.NewStruct([]*types.Var{
 		types.NewField(token.NoPos, nil, "A", types.Typ[types.Int64], false),

@@ -9,7 +9,9 @@ import (
 	"github.com/peczenyj/structalign/internal/testutil"
 )
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestTypeParamNames(t *testing.T) {
+	//nolint:dupword // Go source: "K K" and "V V" are a field name and its type
 	src := "package sample\n\n" +
 		"type Generic[T any] struct{ V T }\n" +
 		"type Pair[K comparable, V any] struct{ K K; V V }\n" +
@@ -19,6 +21,7 @@ func TestTypeParamNames(t *testing.T) {
 
 	lookup := func(name string) *types.TypeName {
 		tn, _ := tgt.Types.Scope().Lookup(name).(*types.TypeName)
+
 		return tn
 	}
 

@@ -21,8 +21,10 @@ func runWithRC(t *testing.T, rc string, args ...string) (stdout, stderr string) 
 	require.NoError(t, os.WriteFile(".structalignrc", []byte(rc), 0o600))
 
 	var out, errb bytes.Buffer
+
 	a := summaryApp(t, []common.Target{tgt}, &out, &errb)
 	_ = a.Run(append([]string{"-color=never"}, args...))
+
 	return out.String(), errb.String()
 }
 

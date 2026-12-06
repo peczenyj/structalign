@@ -21,6 +21,8 @@ import (
 // testdataDir is the absolute path to this package's testdata directory.
 // It is computed once at init time (before any test can Chdir) so that
 // testutil.Target's tb.Chdir call doesn't break relative golden paths.
+//
+//nolint:gochecknoglobals // set once in init, read-only afterwards: the working directory changes during the tests
 var testdataDir string
 
 func init() {
@@ -28,6 +30,7 @@ func init() {
 	testdataDir = filepath.Join(filepath.Dir(file), "testdata")
 }
 
+//nolint:gochecknoglobals // a test flag is registered at package level, before go test parses the flags
 var update = flag.Bool("update", false, "update .golden files")
 
 const sampleSrc = `package sample
@@ -47,12 +50,14 @@ type Tagged struct {
 }
 `
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestRenderUnified(t *testing.T) {
 	tgt := testutil.Target(t, sampleSrc)
 	findings, err := align.New().Findings(tgt, common.Options{Patterns: []string{"Mixed"}})
 	require.NoError(t, err)
 
 	var buf bytes.Buffer
+
 	p := &ui.Printer{Out: &buf, Color: false, Width: 28}
 	require.Equal(t, 1, p.RenderFindings(findings, common.DiffUnified))
 
@@ -61,9 +66,11 @@ func TestRenderUnified(t *testing.T) {
 	assert.Contains(t, out, "- ")
 	assert.NotContains(t, out, "\x1b[", "color=false output must have no ANSI escapes")
 	assert.Contains(t, out, "type Mixed struct {", "named struct must show 'type <Name> struct {' context line")
-	assert.Contains(t, out, "saving 8 bytes (33.33% smaller)", "header must report absolute bytes saved plus the percentage")
+	assert.Contains(t, out, "saving 8 bytes (33.33% smaller)",
+		"header must report absolute bytes saved plus the percentage")
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestGoldenRendering(t *testing.T) {
 	tgt := testutil.Target(t, sampleSrc)
 	al := align.New()
@@ -76,10 +83,12 @@ func TestGoldenRendering(t *testing.T) {
 	}{
 		{"diff_unified_mixed", "diff_unified_mixed.golden", func(p *ui.Printer) int {
 			f, _ := al.Findings(tgt, common.Options{Patterns: []string{"Mixed"}})
+
 			return p.RenderFindings(f, common.DiffUnified)
 		}},
 		{"diff_side_mixed", "diff_side_mixed.golden", func(p *ui.Printer) int {
 			f, _ := al.Findings(tgt, common.Options{Patterns: []string{"Mixed"}})
+
 			return p.RenderFindings(f, common.DiffSide)
 		}},
 		{"inspect_mixed", "inspect_mixed.golden", func(p *ui.Printer) int {
@@ -95,6 +104,7 @@ func TestGoldenRendering(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			var buf bytes.Buffer
+
 			p := &ui.Printer{Out: &buf, Color: false, Width: 28}
 			require.NotZero(t, tc.render(p), "expected output")
 			compareGolden(t, filepath.Join(testdataDir, tc.golden), buf.Bytes())
@@ -104,12 +114,17 @@ func TestGoldenRendering(t *testing.T) {
 
 func compareGolden(t *testing.T, path string, got []byte) {
 	t.Helper()
+
 	if *update {
+		//nolint:gosec // G301: testdata is committed to the repository, readable like any source directory
 		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
+		//nolint:gosec // G306: golden files are committed to the repository, readable like any source file
 		require.NoError(t, os.WriteFile(path, got, 0o644))
+
 		return
 	}
-	want, err := os.ReadFile(path)
+
+	want, err := os.ReadFile(path) //nolint:gosec // G304: path is a golden file under this package's testdata
 	require.NoError(t, err, "missing golden (run: go test ./internal/ui/ -update)")
 	assert.Equal(t, string(want), string(got))
 }

@@ -31,11 +31,13 @@ func (l *Loader) Load(patterns ...string) ([]common.Target, error) {
 	pkgPatterns, files := splitArgs(patterns)
 
 	var pkgs []*packages.Package
+
 	if len(pkgPatterns) > 0 || len(files) == 0 {
 		loaded, err := l.load(pkgPatterns...)
 		if err != nil {
 			return nil, err
 		}
+
 		pkgs = loaded
 	}
 
@@ -47,30 +49,40 @@ func (l *Loader) Load(patterns ...string) ([]common.Target, error) {
 		for _, p := range pkgs {
 			whole[p.ID] = true
 		}
+
 		queries := make([]string, len(files))
 		for i, f := range files {
 			queries[i] = "file=" + f
 		}
+
 		loaded, err := l.load(queries...)
 		if err != nil {
 			return nil, err
 		}
+
 		for _, p := range loaded {
 			if whole[p.ID] {
 				continue
 			}
+
 			requested := requestedFiles(p, files)
 			if len(requested) == 0 {
 				// The file is not compiled in (e.g. excluded by build
 				// constraints), so there is nothing to analyze.
 				continue
 			}
+
 			scope[p.ID] = requested
 			pkgs = append(pkgs, p)
 		}
 	}
 
-	pkgs = dedupe(pkgs)
+	return targets(dedupe(pkgs), scope), nil
+}
+
+// targets converts the loaded packages into Targets; scope gives the files a
+// package loaded only for file arguments is restricted to.
+func targets(pkgs []*packages.Package, scope map[string][]string) []common.Target {
 	out := make([]common.Target, 0, len(pkgs))
 	for _, p := range pkgs {
 		t := common.Target{
@@ -84,12 +96,15 @@ func (l *Loader) Load(patterns ...string) ([]common.Target, error) {
 		if p.TypesSizes != nil {
 			t.Sizes = sizes.New(p.TypesSizes)
 		}
+
 		for _, e := range p.Errors {
 			t.Errors = append(t.Errors, e)
 		}
+
 		out = append(out, t)
 	}
-	return out, nil
+
+	return out
 }
 
 // load runs one go/packages query.
@@ -102,6 +117,8 @@ func (l *Loader) load(patterns ...string) ([]*packages.Package, error) {
 		Fset:  token.NewFileSet(),
 		Tests: l.tests,
 	}
+
+	//nolint:wrapcheck // the app prints go/packages' message as is: wrapping would change the CLI's error text
 	return packages.Load(cfg, patterns...)
 }
 
@@ -109,18 +126,22 @@ func (l *Loader) load(patterns ...string) ([]*packages.Package, error) {
 // package report) that are one of the requested files.
 func requestedFiles(p *packages.Package, files []string) []string {
 	var out []string
+
 	for _, gf := range p.GoFiles {
 		gi, err := os.Stat(gf)
 		if err != nil {
 			continue
 		}
+
 		for _, f := range files {
 			if fi, err := os.Stat(f); err == nil && os.SameFile(gi, fi) {
 				out = append(out, gf)
+
 				break
 			}
 		}
 	}
+
 	return out
 }
 
@@ -131,20 +152,25 @@ func requestedFiles(p *packages.Package, files []string) []string {
 // _test.go files.
 func dedupe(pkgs []*packages.Package) []*packages.Package {
 	tested := make(map[string]bool)
+
 	for _, p := range pkgs {
 		if p.ForTest != "" && p.ForTest == p.PkgPath {
 			tested[p.PkgPath] = true
 		}
 	}
+
 	seen := make(map[string]bool, len(pkgs))
+
 	out := pkgs[:0]
 	for _, p := range pkgs {
 		if seen[p.ID] || (p.ForTest == "" && tested[p.PkgPath]) {
 			continue
 		}
+
 		seen[p.ID] = true
 		out = append(out, p)
 	}
+
 	return out
 }
 
@@ -155,10 +181,13 @@ func splitArgs(args []string) (pkgPatterns, files []string) {
 		if strings.HasSuffix(a, ".go") {
 			if fi, err := os.Stat(a); err == nil && !fi.IsDir() {
 				files = append(files, a)
+
 				continue
 			}
 		}
+
 		pkgPatterns = append(pkgPatterns, a)
 	}
+
 	return pkgPatterns, files
 }

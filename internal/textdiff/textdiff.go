@@ -35,11 +35,13 @@ func Lines(a, b []string) []Op {
 	// Precompute the byte offset at which each before-line starts, so we can
 	// translate an edit's [Start,End) byte span into a [first,last) line range.
 	lineStart := make([]int, len(a)+1)
+
 	off := 0
 	for i, ln := range a {
 		lineStart[i] = off
 		off += len(ln) + 1 // +1 for the '\n' join separator
 	}
+
 	lineStart[len(a)] = off // sentinel: one past the last line
 
 	// offsetToLine maps a byte offset to the index of the line that begins at
@@ -51,15 +53,19 @@ func Lines(a, b []string) []Op {
 			if lineStart[i] == o {
 				return i
 			}
+
 			if lineStart[i] > o {
 				return i // shouldn't happen on a boundary, but stay safe
 			}
 		}
+
 		return len(a)
 	}
 
 	var ops []Op
+
 	cur := 0 // next unconsumed before-line index
+
 	for _, e := range edits {
 		delStart := offsetToLine(e.Start)
 		delEnd := offsetToLine(e.End) // exclusive
@@ -78,6 +84,7 @@ func Lines(a, b []string) []Op {
 		if len(newLines) > 0 && newLines[len(newLines)-1] == "" {
 			newLines = newLines[:len(newLines)-1]
 		}
+
 		for _, nl := range newLines {
 			ops = append(ops, Op{Add, nl})
 		}
@@ -86,5 +93,6 @@ func Lines(a, b []string) []Op {
 	for ; cur < len(a); cur++ {
 		ops = append(ops, Op{Equal, a[cur]})
 	}
+
 	return ops
 }
