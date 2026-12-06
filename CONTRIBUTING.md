@@ -71,29 +71,35 @@ Mark breaking changes with a `!` (e.g. `feat!:`) or a `BREAKING CHANGE:` footer.
 
 ## Releasing
 
-A release branch carries the changelog into `main` through a pull request, and
+A release branch carries `devel` into `main` through a pull request, and
 [GoReleaser](https://goreleaser.com) (triggered by the tag push) builds the
-cross-platform binaries and publishes the GitHub Release. Example for `v0.1.0`:
+cross-platform binaries and publishes the GitHub Release. Pull requests are
+squash-merged, so `main` and `devel` hold the same content through different
+commits. Example for `v0.1.0`:
 
 ```sh
-# 1. Start the release branch off devel.
-git switch -c release/v0.1.0 origin/devel
-
-# 2. Stamp the changelog for this version and commit it.
+# 1. Stamp the changelog for this version on a branch off devel, and merge it
+#    into devel through a pull request like any other change.
 make release TAG=v0.1.0
 git add CHANGELOG.md
 git commit -m "chore(release): v0.1.0"
 
-# 3. (Recommended) dry-run the release build locally — no publish.
+# 2. (Recommended) dry-run the release build locally — no publish.
 make release-check          # validate .goreleaser.yaml
 make snapshot               # build all artifacts into dist/
 
-# 4. Open a pull request from the release branch into main. Once CI passes,
-#    merge it with a merge commit (not a squash).
+# 3. Start the release branch off devel and record main as merged into it;
+#    -s ours keeps devel's files exactly as they are.
+git fetch origin
+git switch -c release/v0.1.0 origin/devel
+git merge -s ours origin/main -m "Merge main into release/v0.1.0"
+
+# 4. Open a pull request from the release branch into main and squash-merge it
+#    once CI passes.
 gh pr create --base main --title "Release v0.1.0"
 
-# 5. Tag the merge commit on main and push the tag (the tag is what triggers
-#    the release).
+# 5. Tag the resulting commit on main and push the tag (the tag is what
+#    triggers the release).
 git fetch origin
 git tag -a v0.1.0 -m "v0.1.0" origin/main
 git push origin v0.1.0
@@ -101,9 +107,11 @@ git push origin v0.1.0
 # 6. Verify.
 gh run list --workflow=release.yml
 gh release view v0.1.0
-
-# 7. Bring main back into devel with a pull request, merged with a merge commit.
 ```
+
+Step 3 is safe only because nothing reaches `main` except releases cut from
+`devel`: `-s ours` would silently drop a change made on `main` alone. There is
+no merge back into `devel` afterwards, since `devel` already has everything.
 
 Notes:
 
