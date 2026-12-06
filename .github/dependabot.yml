@@ -1,16 +1,22 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
-# https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
-
+---
 version: 2
 updates:
-  - package-ecosystem: "gomod" # See documentation for possible values
-    directory: "/" # Location of package manifests
-    schedule:
-      interval: "weekly"
-  # Keep the GitHub Actions used by the workflows up to date too.
-  - package-ecosystem: "github-actions"
+  - package-ecosystem: "gomod"
     directory: "/"
     schedule:
       interval: "weekly"
+    # One pull request for all Go module updates. Security updates are not
+    # grouped: they still arrive on their own, as soon as they exist.
+    groups:
+      go-dependencies:
+        patterns: ["*"]
+  - package-ecosystem: "github-actions"
+    directories:
+      - "/"
+      - "/.github/actions/install-tools"
+    schedule:
+      interval: "weekly"
+    # One pull request for all action updates.
+    groups:
+      github-actions:
+        patterns: ["*"]
