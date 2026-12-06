@@ -11,6 +11,7 @@ import (
 	"github.com/peczenyj/structalign/pkg/common"
 )
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsCapturesTypeParams(t *testing.T) {
 	src := "package sample\n\ntype Generic[T any] struct {\n\tFlag bool\n\tValue T\n\tCount uint32\n}\n"
 	tgt := testutil.Target(t, src)
@@ -21,6 +22,7 @@ func TestFindingsCapturesTypeParams(t *testing.T) {
 	assert.Equal(t, "[T]", findings[0].TypeParams, "generic type-parameter names are captured")
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsNoTypeParamsForPlainStruct(t *testing.T) {
 	src := "package sample\n\ntype Mixed struct {\n\tA bool\n\tB int64\n\tC bool\n}\n"
 	tgt := testutil.Target(t, src)

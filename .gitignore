@@ -8,8 +8,9 @@
 *.out
 *.test
 
-# Coverage reports (uploaded to Codecov in CI; see Taskfile `clean`)
+# Coverage reports (uploaded to Codecov in CI; see `make clean`)
 coverage.txt
+coverage.out
 coverage.html
 
 # GoReleaser output

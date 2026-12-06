@@ -6,6 +6,8 @@ package common
 // String/parse/text-marshal helpers, a flag.Value implementation (Set), and a
 // Type method for usage strings, see format_enumer.go; the names map to
 // "text"/"json" via -trimprefix=Format -transform=lower.
+//
+//nolint:recvcheck // enumer generates value receivers (String, MarshalText) and pointer ones (Set, UnmarshalText)
 type Format uint8
 
 const (

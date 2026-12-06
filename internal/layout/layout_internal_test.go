@@ -11,6 +11,8 @@ import (
 )
 
 func TestBuildLayoutInternal(t *testing.T) {
+	t.Parallel()
+
 	i := &Inspector{}
 	// Test st == nil branch: use a named int
 	tn := types.NewTypeName(token.NoPos, nil, "Foo", types.Typ[types.Int])

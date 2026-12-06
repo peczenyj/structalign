@@ -13,14 +13,19 @@ import (
 // returns what landed on stderr.
 func usageText(t *testing.T) string {
 	t.Helper()
+
 	var out, errb bytes.Buffer
+
 	a := &app.App{Stdout: &out, Stderr: &errb}
 	a.Run(nil)
 	assert.Empty(t, out.String(), "usage goes to stderr, not stdout")
+
 	return errb.String()
 }
 
 func TestUsageHasManPageSections(t *testing.T) {
+	t.Parallel()
+
 	u := usageText(t)
 
 	// tagline, usage line, examples block, and the flags header are all present.
@@ -38,6 +43,8 @@ func TestUsageHasManPageSections(t *testing.T) {
 }
 
 func TestUsageOmitsEasterEggs(t *testing.T) {
+	t.Parallel()
+
 	u := usageText(t)
 	assert.NotContains(t, u, "-fix", "the -fix egg stays out of help")
 	assert.NotContains(t, u, "-cga", "theme eggs stay out of help")

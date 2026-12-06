@@ -12,7 +12,10 @@ import (
 )
 
 func TestRenderLayoutNoteAndTypeParams(t *testing.T) {
+	t.Parallel()
+
 	var buf bytes.Buffer
+
 	p := &ui.Printer{Out: &buf, Color: false}
 	n := p.RenderLayouts([]common.Layout{{
 		Name:       "Box",
@@ -24,6 +27,7 @@ func TestRenderLayoutNoteAndTypeParams(t *testing.T) {
 	}}, false, false)
 
 	assert.Equal(t, 1, n)
+
 	out := buf.String()
 	assert.Contains(t, out, "// generic type — layout assumes T=any", "disclaimer printed above the struct")
 	assert.Contains(t, out, "type Box[T] struct {", "header includes type parameters")
@@ -32,7 +36,10 @@ func TestRenderLayoutNoteAndTypeParams(t *testing.T) {
 }
 
 func TestRenderLayoutAlignsAssumeMarker(t *testing.T) {
+	t.Parallel()
+
 	var buf bytes.Buffer
+
 	p := &ui.Printer{Out: &buf, Color: false}
 	p.RenderLayouts([]common.Layout{{
 		Name:       "Generic",

@@ -37,17 +37,16 @@ root, so the install target is `github.com/peczenyj/structalign@latest` → bina
 
 ## Commands
 
-The repo uses [Task](https://taskfile.dev); the `Makefile` is a thin delegator
-(`make X` runs `task X`). Run `task --list` to see everything.
+The repo uses `make`. Run `make help` to see everything.
 
 ```
-task build                 # -> ./structalign
-task lint                  # golangci-lint v2 (lint + formatters: gofumpt/goimports/gci)
-task test                  # gotestsum over all packages
-task test -- -update       # regenerate golden fixtures (internal/ui/testdata/*.golden)
-task smoke                 # run both modes against ./_example
-task generate              # regenerate code (go generate) + mocks (mockery); subtasks generate:code / generate:mocks
-task ci                    # full pre-push gate: tidy:check, lint, go-consistent, build, test, smoke
+make build                 # -> ./structalign
+make lint                  # go vet + golangci-lint v2 (formatters: gofumpt/gci, see make fmt)
+make test                  # go test -race over all packages
+make test-update           # regenerate golden fixtures (internal/ui/testdata/*.golden)
+make smoke                 # run both modes against ./_example
+make generate              # regenerate code (go generate) + mocks (mockery v2); sub-targets go-generate / mocks
+make ci                    # full pre-push gate: mod-check, fmt-check, lint, cover, smoke
 go run . [flags] [packages]                   # packages: ./..., import paths, dirs, files
 ```
 
@@ -109,9 +108,9 @@ Two **injectable wrappers** are the crux of the decoupling and testability:
 `github.com/stretchr/testify` (`require`/`assert`). The golden tests live in
 `internal/ui` (build findings/layouts via `align`/`layout` against
 `testutil.Target`, compare to `testdata/*.golden`; regenerate with
-`task test -- -update`). mockery generates `Loader`/`Aligner`/`Inspector` mocks
-into `internal/mocks` (test-only, excluded from lint/coverage via the Taskfile's
-`PKG_LIST`); `Sizes` is intentionally **not** mocked — it has a real
+`make test-update`). mockery generates `Loader`/`Aligner`/`Inspector` mocks
+into `internal/mocks` (test-only, excluded from lint via `.golangci.yml` and from coverage via the Makefile's
+`COVER_PKGS`); `Sizes` is intentionally **not** mocked — it has a real
 deterministic implementation.
 
 Package load/type errors are surfaced on each `Target.Errors` and printed to

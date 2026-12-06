@@ -11,6 +11,7 @@ import (
 	"github.com/peczenyj/structalign/pkg/common"
 )
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsNolintBlockComment(t *testing.T) {
 	const src = `package sample
 /* nolint */
@@ -20,6 +21,7 @@ type Block struct {
 	C bool
 }
 `
+
 	tgt := testutil.Target(t, src)
 
 	fs, err := align.New().Findings(tgt, common.Options{
@@ -29,14 +31,17 @@ type Block struct {
 	require.NoError(t, err)
 
 	found := false
+
 	for _, f := range fs {
 		if f.Name == "Block" {
 			found = true
 		}
 	}
+
 	assert.False(t, found, "nolint in block comment should suppress")
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsNolintMixedDecls(t *testing.T) {
 	const src = `package sample
 type (
@@ -49,6 +54,7 @@ type (
 	Normal int
 )
 `
+
 	tgt := testutil.Target(t, src)
 	fs, err := align.New().Findings(tgt, common.Options{RespectNolint: true})
 	require.NoError(t, err)
@@ -58,13 +64,16 @@ type (
 	}
 }
 
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsNolintEmptyGroup(t *testing.T) {
 	const src = "package sample\ntype ()\n"
+
 	tgt := testutil.Target(t, src)
 	_, _ = align.New().Findings(tgt, common.Options{RespectNolint: true})
 }
 
-func TestParseNolintInvalid(_ *testing.T) {
+func TestParseNolintInvalid(t *testing.T) {
+	t.Parallel()
 	// Exercise the default branch in parseNolint switch
 	// Use internal package via link or just call it if internal tests allowed.
 	// Actually, this file is align_test. I can't call internal functions unless I use a link.

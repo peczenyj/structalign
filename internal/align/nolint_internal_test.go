@@ -7,6 +7,8 @@ import (
 )
 
 func TestParseNolintInternal(t *testing.T) {
+	t.Parallel()
+
 	var info nolintInfo
 	// Case default: not a comment
 	parseNolint("not a comment", &info)
@@ -18,6 +20,8 @@ func TestParseNolintInternal(t *testing.T) {
 // (/*\n * nolint\n */). parseNolint must strip those per-line stars so the
 // directive is recognized in either shape.
 func TestParseNolintBlockComment(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name  string
 		text  string
@@ -31,9 +35,12 @@ func TestParseNolintBlockComment(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+
 			var info nolintInfo
 			parseNolint(c.text, &info)
 			assert.Equal(t, c.bare, info.bare, "bare")
+
 			if c.token == "" {
 				assert.Empty(t, info.tokens, "no named tokens expected")
 			} else {
@@ -48,6 +55,8 @@ func TestParseNolintBlockComment(t *testing.T) {
 // list ("//nolint:fieldalignment // reason"); the explanation must not leak
 // into the last token.
 func TestParseNolintExplanation(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name   string
 		text   string
@@ -60,10 +69,13 @@ func TestParseNolintExplanation(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+
 			var info nolintInfo
 			parseNolint(c.text, &info)
 			assert.False(t, info.bare)
 			assert.Len(t, info.tokens, len(c.tokens))
+
 			for _, tok := range c.tokens {
 				assert.Contains(t, info.tokens, tok)
 			}
@@ -74,6 +86,8 @@ func TestParseNolintExplanation(t *testing.T) {
 // Only a well-formed directive counts: "nolint", optionally followed by a
 // ":list" and/or a "// explanation". Anything else is prose.
 func TestParseNolintDirectiveShape(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		text   string
 		bare   bool
@@ -91,10 +105,13 @@ func TestParseNolintDirectiveShape(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.text, func(t *testing.T) {
+			t.Parallel()
+
 			var info nolintInfo
 			parseNolint(c.text, &info)
 			assert.Equal(t, c.bare, info.bare, "bare")
 			assert.Len(t, info.tokens, len(c.tokens))
+
 			for _, tok := range c.tokens {
 				assert.Contains(t, info.tokens, tok)
 			}

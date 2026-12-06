@@ -4,6 +4,7 @@ package align
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/format"
@@ -55,12 +56,14 @@ func (a *Aligner) Findings(t common.Target, opts common.Options) ([]common.Findi
 	if len(t.Syntax) == 0 {
 		return nil, nil
 	}
+
 	names := structNameIndex(t.Syntax, t.TypesInfo)
 	structs := structTypeIndex(t.Syntax, t.TypesInfo)
 	nolints := nolintIndex(t.Syntax, t.Fset)
 	insp := inspector.New(t.Syntax)
 
 	var findings []common.Finding
+
 	pass := &analysis.Pass{
 		Analyzer:   fieldalignment.Analyzer,
 		Fset:       t.Fset,
@@ -74,29 +77,44 @@ func (a *Aligner) Findings(t common.Target, opts common.Options) ([]common.Findi
 			if f == nil {
 				return
 			}
+
 			findings = append(findings, *f)
 		},
 	}
 	if _, err := fieldalignment.Analyzer.Run(pass); err != nil {
 		return nil, fmt.Errorf("%s: analyzer: %w", t.PkgPath, err)
 	}
+
 	slices.SortFunc(findings, func(a, b common.Finding) int {
 		pa, pb := t.Fset.Position(a.Pos), t.Fset.Position(b.Pos)
 		if pa.Filename != pb.Filename {
 			return strings.Compare(pa.Filename, pb.Filename)
 		}
+
 		return pa.Offset - pb.Offset
 	})
+
 	return findings, nil
 }
 
 // buildFinding converts one analyzer diagnostic into a Finding, applying tag
 // stripping and all active filters. Returns nil when the finding should be
 // suppressed.
-func buildFinding(t common.Target, d analysis.Diagnostic, names map[token.Pos]structName, structs map[token.Pos]*types.Struct, nolints map[token.Pos]nolintInfo, opts common.Options) *common.Finding {
+func buildFinding(
+	t common.Target,
+	d analysis.Diagnostic,
+	names map[token.Pos]structName,
+	structs map[token.Pos]*types.Struct,
+	nolints map[token.Pos]nolintInfo,
+	opts common.Options,
+) *common.Finding {
 	f := common.Finding{Package: t.PkgPath, Fset: t.Fset, Pos: d.Pos}
-	var actual, optimal int64
-	var pointerOnly bool
+
+	var (
+		actual, optimal int64
+		pointerOnly     bool
+	)
+
 	f.Message, actual, optimal, pointerOnly = normalizeMessage(d.Message)
 	if len(d.SuggestedFixes) > 0 && len(d.SuggestedFixes[0].TextEdits) > 0 {
 		e := d.SuggestedFixes[0].TextEdits[0]
@@ -111,10 +129,12 @@ func buildFinding(t common.Target, d analysis.Diagnostic, names map[token.Pos]st
 		if s, err := normalizeStruct(f.Original, opts.KeepTags); err == nil {
 			f.Original = s
 		}
+
 		if s, err := normalizeStruct(f.Proposed, opts.KeepTags); err == nil {
 			f.Proposed = s
 		}
 	}
+
 	f.OldSize, f.NewSize = findingSizes(t, structs[f.Pos], actual, optimal, pointerOnly)
 	name := names[f.Pos]
 	f.Name = name.name
@@ -123,20 +143,25 @@ func buildFinding(t common.Target, d analysis.Diagnostic, names map[token.Pos]st
 	if len(opts.Patterns) > 0 && !match.MatchAny(opts.Patterns, f.Name) {
 		return nil
 	}
+
 	if !structfilter.InRequestedFile(t, f.Pos) {
 		return nil
 	}
+
 	if !opts.IncludeGenerated && structfilter.InGeneratedFile(t, f.Pos) {
 		return nil
 	}
+
 	if opts.SkipCachePadded && isCachePadded(f.Pos, name.obj, structs) {
 		return nil
 	}
+
 	if opts.RespectNolint {
 		if info, ok := nolints[f.Pos]; ok && info.suppressed(opts.NolintLinters) {
 			return nil
 		}
 	}
+
 	return &f
 }
 
@@ -150,10 +175,13 @@ func findingSizes(t common.Target, st *types.Struct, actual, optimal int64, poin
 	if !pointerOnly {
 		return actual, optimal
 	}
+
 	if st == nil || sizeDependsOnTypeParam(st) {
 		return 0, 0
 	}
+
 	size := t.Sizes.Sizeof(st)
+
 	return size, size
 }
 
@@ -169,8 +197,8 @@ func sizeDependsOnTypeParam(typ types.Type) bool {
 	case *types.Array:
 		return sizeDependsOnTypeParam(t.Elem())
 	case *types.Struct:
-		for i := range t.NumFields() {
-			if sizeDependsOnTypeParam(t.Field(i).Type()) {
+		for field := range t.Fields() {
+			if sizeDependsOnTypeParam(field.Type()) {
 				return true
 			}
 		}
@@ -180,6 +208,7 @@ func sizeDependsOnTypeParam(typ types.Type) bool {
 		// cannot mention a type parameter.
 		return t.TypeArgs().Len() > 0 && sizeDependsOnTypeParam(t.Underlying())
 	}
+
 	return false
 }
 
@@ -189,10 +218,13 @@ func isCachePadded(pos token.Pos, tn *types.TypeName, structs map[token.Pos]*typ
 	if st, ok := structs[pos]; ok {
 		return structfilter.HasCacheLinePad(st)
 	}
+
 	if tn == nil {
 		return false
 	}
+
 	st, ok := tn.Type().Underlying().(*types.Struct)
+
 	return ok && structfilter.HasCacheLinePad(st)
 }
 
@@ -202,19 +234,24 @@ func typeParamNames(tn *types.TypeName) string {
 	if tn == nil {
 		return ""
 	}
+
 	typ := types.Unalias(tn.Type())
+
 	named, ok := typ.(*types.Named)
 	if !ok {
 		return ""
 	}
+
 	tps := named.TypeParams()
 	if tps == nil || tps.Len() == 0 {
 		return ""
 	}
+
 	parts := make([]string, tps.Len())
 	for i := range tps.Len() {
 		parts[i] = tps.At(i).Obj().Name()
 	}
+
 	return "[" + strings.Join(parts, ", ") + "]"
 }
 
@@ -239,10 +276,13 @@ func normalizeMessage(msg string) (canonical string, actual, optimal int64, poin
 		if m == nil {
 			continue
 		}
+
 		actual, _ = strconv.ParseInt(m[1], 10, 64)
 		optimal, _ = strconv.ParseInt(m[2], 10, 64)
+
 		return fmt.Sprintf(p.format, actual, optimal), actual, optimal, p.pointerOnly
 	}
+
 	return msg, 0, 0, false
 }
 
@@ -264,22 +304,27 @@ type structName struct {
 // no name).
 func structNameIndex(files []*ast.File, info *types.Info) map[token.Pos]structName {
 	index := make(map[token.Pos]structName)
+
 	for _, f := range files {
 		ast.Inspect(f, func(n ast.Node) bool {
 			ts, ok := n.(*ast.TypeSpec)
 			if !ok {
 				return true
 			}
+
 			if st, ok := ts.Type.(*ast.StructType); ok {
 				sn := structName{name: ts.Name.Name}
 				if info != nil {
 					sn.obj, _ = info.Defs[ts.Name].(*types.TypeName)
 				}
+
 				index[st.Pos()] = sn
 			}
+
 			return true
 		})
 	}
+
 	return index
 }
 
@@ -287,6 +332,7 @@ func structNameIndex(files []*ast.File, info *types.Info) map[token.Pos]structNa
 // its underlying types.Struct, for both named and anonymous structs.
 func structTypeIndex(files []*ast.File, info *types.Info) map[token.Pos]*types.Struct {
 	index := make(map[token.Pos]*types.Struct)
+
 	for _, f := range files {
 		ast.Inspect(f, func(n ast.Node) bool {
 			if st, ok := n.(*ast.StructType); ok {
@@ -296,9 +342,11 @@ func structTypeIndex(files []*ast.File, info *types.Info) map[token.Pos]*types.S
 					}
 				}
 			}
+
 			return true
 		})
 	}
+
 	return index
 }
 
@@ -308,17 +356,24 @@ func readSource(fset *token.FileSet, pos, end token.Pos) string {
 	if pf == nil {
 		return ""
 	}
+
 	data, err := os.ReadFile(pf.Name())
 	if err != nil {
 		return ""
 	}
+
 	start := pf.Offset(pos)
+
 	stop := pf.Offset(end)
 	if start < 0 || stop > len(data) || start > stop {
 		return ""
 	}
+
 	return string(data[start:stop])
 }
+
+// errNoStructType is normalizeStruct's error for source that is not a struct.
+var errNoStructType = errors.New("no struct type found")
 
 // normalizeStruct reprints a struct type's source text with per-field comments
 // removed and, unless keepTags is set, field tags cleared. Comments are dropped
@@ -330,29 +385,38 @@ func readSource(fset *token.FileSet, pos, end token.Pos) string {
 func normalizeStruct(src string, keepTags bool) (string, error) {
 	wrapped := "package p\ntype _ " + src
 	fset := token.NewFileSet()
+
 	file, err := parser.ParseFile(fset, "", wrapped, parser.SkipObjectResolution)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("parse struct: %w", err)
 	}
+
 	var st *ast.StructType
+
 	ast.Inspect(file, func(n ast.Node) bool {
 		if s, ok := n.(*ast.StructType); ok && st == nil {
 			st = s
+
 			return false
 		}
+
 		return true
 	})
+
 	if st == nil {
-		return "", fmt.Errorf("no struct type found")
+		return "", errNoStructType
 	}
+
 	if !keepTags && st.Fields != nil {
 		for _, fld := range st.Fields.List {
 			fld.Tag = nil
 		}
 	}
+
 	var buf bytes.Buffer
 	if err := format.Node(&buf, fset, st); err != nil {
-		return "", err
+		return "", fmt.Errorf("format struct: %w", err)
 	}
+
 	return buf.String(), nil
 }

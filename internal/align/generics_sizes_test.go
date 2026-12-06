@@ -14,13 +14,17 @@ import (
 // A generic struct whose size depends on a type parameter used to panic in
 // go/types ("assertion failed") when a pointer-only finding was sized. The
 // finding must still be reported, with unknown (zero) sizes and no savings.
+//
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsGenericPointerOnlyDoesNotPanic(t *testing.T) {
 	src := "package sample\n\ntype G[T any] struct {\n\tn int64\n\tv T\n}\n"
 	tgt := testutil.Target(t, src)
 
 	var findings []common.Finding
+
 	require.NotPanics(t, func() {
 		var err error
+
 		findings, err = align.New().Findings(tgt, common.Options{})
 		require.NoError(t, err)
 	})
@@ -34,13 +38,17 @@ func TestFindingsGenericPointerOnlyDoesNotPanic(t *testing.T) {
 
 // The same applies to an anonymous struct declared inside a generic function,
 // whose type parameters belong to the function rather than a named type.
+//
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsGenericFuncAnonymousStructDoesNotPanic(t *testing.T) {
 	src := "package sample\n\nfunc F[T any]() any {\n\tvar s struct {\n\t\tn int64\n\t\tv T\n\t}\n\treturn s\n}\n"
 	tgt := testutil.Target(t, src)
 
 	var findings []common.Finding
+
 	require.NotPanics(t, func() {
 		var err error
+
 		findings, err = align.New().Findings(tgt, common.Options{})
 		require.NoError(t, err)
 	})
@@ -51,6 +59,8 @@ func TestFindingsGenericFuncAnonymousStructDoesNotPanic(t *testing.T) {
 
 // When the type parameter only appears behind a pointer the struct's size is
 // known, so a pointer-only finding still carries it.
+//
+//nolint:paralleltest // testutil.Target calls t.Chdir
 func TestFindingsGenericPointerOnlyKnownSize(t *testing.T) {
 	src := "package sample\n\ntype P[T any] struct {\n\tn int64\n\tp *T\n\tq *T\n}\n"
 	tgt := testutil.Target(t, src)

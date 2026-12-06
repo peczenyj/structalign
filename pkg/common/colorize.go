@@ -6,6 +6,8 @@ package common
 // String/parse/text-marshal helpers, a flag.Value implementation (Set), and a
 // Type method for usage strings, see colorize_enumer.go; the names map to
 // "auto"/"always"/"never" via -trimprefix=Colorize -transform=lower.
+//
+//nolint:recvcheck // enumer generates value receivers (String, MarshalText) and pointer ones (Set, UnmarshalText)
 type Colorize uint8
 
 const (

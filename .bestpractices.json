@@ -60,13 +60,13 @@
   "vulnerability_report_response_justification": "SECURITY.md commits to acknowledging a vulnerability report within 7 days and providing an initial assessment and remediation plan within 14 days. https://github.com/peczenyj/structalign/blob/main/SECURITY.md",
 
   "build_status": "Met",
-  "build_justification": "The project uses a standard Go toolchain and Taskfile.yml/Makefile for automated builds.",
+  "build_justification": "The project uses a standard Go toolchain and a Makefile for automated builds.",
 
   "build_floss_tools_status": "Met",
-  "build_floss_tools_justification": "The build uses only FLOSS tools: the Go toolchain, Task (Taskfile), and golangci-lint.",
+  "build_floss_tools_justification": "The build uses only FLOSS tools: the Go toolchain, make, and golangci-lint.",
 
   "coding_standards_status": "Met",
-  "coding_standards_justification": "We enforce strict coding standards using golangci-lint, go-consistent, and gofumpt formatting in CI.",
+  "coding_standards_justification": "We enforce strict coding standards using golangci-lint and gofumpt formatting in CI.",
 
   "coding_standards_enforced_status": "Met",
   "coding_standards_enforced_justification": "All styling, consistency, and syntax audits are fully automated using standard static analysis tools in CI.",
@@ -75,7 +75,7 @@
   "test_justification": "The project includes a robust test suite covering over 190 tests (unit, integration, coverage, and fuzz tests).",
 
   "test_invocation_status": "Met",
-  "test_invocation_justification": "All tests are run automatically via the make/task runner on the command line (task test / task ci).",
+  "test_invocation_justification": "All tests are run automatically via make on the command line (make test / make ci).",
 
   "test_continuous_integration_status": "Met",
   "test_continuous_integration_justification": "GitHub Actions runs all tests on every push and pull request (defined in ci.yml).",
@@ -93,7 +93,7 @@
   "tests_documented_added_justification": "The policy of adding tests with changes is documented in CONTRIBUTING.md. https://github.com/peczenyj/structalign/blob/main/CONTRIBUTING.md",
 
   "warnings_status": "Met",
-  "warnings_justification": "Compiler/linter warnings are enabled and extensive: golangci-lint (many linters), go vet, go-consistent, and gofumpt all run in CI.",
+  "warnings_justification": "Compiler/linter warnings are enabled and extensive: golangci-lint (many linters), go vet, and gofumpt all run in CI.",
 
   "warnings_fixed_status": "Met",
   "warnings_fixed_justification": "CI fails on any lint/vet warning, so warnings are addressed before merge; the default branch is warning-clean.",
