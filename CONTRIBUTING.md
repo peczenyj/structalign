@@ -61,23 +61,25 @@ Mark breaking changes with a `!` (e.g. `feat!:`) or a `BREAKING CHANGE:` footer.
 5. CI (lint, build + test across the Go matrix, CodeQL, dependency review) must
    pass; a maintainer then reviews and merges.
 
-## Branching
+## Branching (git-flow)
 
 - `main` — production; every commit is a tagged release.
 - `devel` — integration branch and the **default** branch; day-to-day work targets it.
-- `feature/*`, `release/*`, `hotfix/*` — short-lived branches, merged through pull requests.
+- `feature/*`, `release/*`, `hotfix/*` — the usual git-flow temporaries.
 
-`main` and `devel` are protected: both only change through a pull request.
+`main` and `devel` are protected (pull request and CI checks required).
+Administrators may push to them, which is what lets git-flow finish a release;
+everything else goes through a pull request.
 
 ## Releasing
 
-A release branch carries the changelog into `main` through a pull request, and
-[GoReleaser](https://goreleaser.com) (triggered by the tag push) builds the
-cross-platform binaries and publishes the GitHub Release. Example for `v0.1.0`:
+Releases use [git-flow](https://github.com/nvie/gitflow) to cut the version and
+[GoReleaser](https://goreleaser.com) (triggered by the tag push) to build the
+cross-platform binaries and publish the GitHub Release. Example for `v0.1.0`:
 
 ```sh
 # 1. Start the release branch off devel.
-git switch -c release/v0.1.0 origin/devel
+git flow release start v0.1.0
 
 # 2. Stamp the changelog for this version and commit it.
 make release TAG=v0.1.0
@@ -88,27 +90,21 @@ git commit -m "chore(release): v0.1.0"
 make release-check          # validate .goreleaser.yaml
 make snapshot               # build all artifacts into dist/
 
-# 4. Open a pull request from the release branch into main. Once CI passes,
-#    merge it with a merge commit (not a squash).
-gh pr create --base main --title "Release v0.1.0"
+# 4. Finish: merges release -> main, tags v0.1.0, back-merges into devel.
+git flow release finish v0.1.0
 
-# 5. Tag the merge commit on main and push the tag (the tag is what triggers
-#    the release).
-git fetch origin
-git tag -a v0.1.0 -m "v0.1.0" origin/main
-git push origin v0.1.0
+# 5. Push everything, including the tag (the tag is what triggers the release).
+git push origin main devel --tags
 
 # 6. Verify.
 gh run list --workflow=release.yml
 gh release view v0.1.0
-
-# 7. Bring main back into devel with a pull request, merged with a merge commit.
 ```
 
 Notes:
 
-- The **tag** (`vX.Y.Z`) is what fires `.github/workflows/release.yml`; without
-  the tag push, nothing happens. The version is derived from the tag and
+- The **tag** (`vX.Y.Z`) is what fires `.github/workflows/release.yml`; if you
+  forget `--tags`, nothing happens. The version is derived from the tag and
   embedded in the binary (`structalign -version`).
 - Release notes are GitHub's native generated notes
   (`changelog.use: github-native` in `.goreleaser.yaml`). The in-repo
